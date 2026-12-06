@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="HeatShift. Heat-safe shift plans for outdoor workers. 24-hour WBGT strip from the heatwave replay.">
+<rect width="1280" height="400" fill="#fafafa"/>
+<text x="64" y="52" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1.5" fill="#666666">HEAT-SAFE SHIFT PLANNER</text>
+<text x="62" y="124" font-family="Geist, Inter, -apple-system, 'Segoe UI', sans-serif" font-size="64" font-weight="700" letter-spacing="-2.5" fill="#171717">HeatShift</text>
+<text x="64" y="162" font-family="Geist, Inter, -apple-system, 'Segoe UI', sans-serif" font-size="20" fill="#666666">Heat-safe shift plans for outdoor workers</text>
+<line x1="64" y1="188" x2="1216" y2="188" stroke="#d4d4d4" stroke-width="1"/>
+<text x="64" y="212" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="1" fill="#666666">WBGT BY HOUR, 06:00 TO 05:00 · NAGPUR HEATWAVE REPLAY · HEAVY WORK, ACCLIMATIZED</text>
+<text x="1216" y="212" text-anchor="end" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="1" fill="#666666">PEAK 33.8 °C</text>
+<rect x="64" y="300.7" width="42" height="17.3" rx="2" fill="#22c55e"/>
+<rect x="64" y="326" width="42" height="3" fill="#000000"/>
+<text x="64" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">06:00</text>
+<rect x="112" y="293.3" width="42" height="24.7" rx="2" fill="#22c55e"/>
+<rect x="112" y="326" width="42" height="3" fill="#000000"/>
+<rect x="160" y="282.3" width="42" height="35.7" rx="2" fill="#eab308"/>
+<rect x="160" y="326" width="42" height="3" fill="#000000"/>
+<rect x="208" y="270.0" width="42" height="48.0" rx="2" fill="#ef4444"/>
+<rect x="208" y="326" width="42" height="3" fill="#000000"/>
+<text x="208" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">09:00</text>
+<rect x="256" y="260.1" width="42" height="57.9" rx="2" fill="#a855f7"/>
+<rect x="304" y="250.4" width="42" height="67.6" rx="2" fill="#a855f7"/>
+<rect x="352" y="241.6" width="42" height="76.4" rx="2" fill="#a855f7"/>
+<text x="352" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">12:00</text>
+<rect x="400" y="238.3" width="42" height="79.7" rx="2" fill="#a855f7"/>
+<rect x="448" y="240.6" width="42" height="77.4" rx="2" fill="#a855f7"/>
+<rect x="496" y="244.4" width="42" height="73.6" rx="2" fill="#a855f7"/>
+<text x="496" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">15:00</text>
+<rect x="544" y="253.9" width="42" height="64.1" rx="2" fill="#a855f7"/>
+<rect x="592" y="263.1" width="42" height="54.9" rx="2" fill="#ef4444"/>
+<rect x="592" y="326" width="42" height="3" fill="#000000"/>
+<rect x="640" y="272.5" width="42" height="45.5" rx="2" fill="#f97316"/>
+<rect x="640" y="326" width="42" height="3" fill="#000000"/>
+<text x="640" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">18:00</text>
+<rect x="688" y="281.2" width="42" height="36.8" rx="2" fill="#eab308"/>
+<rect x="688" y="326" width="42" height="3" fill="#000000"/>
+<rect x="736" y="288.4" width="42" height="29.6" rx="2" fill="#eab308"/>
+<rect x="784" y="293.9" width="42" height="24.1" rx="2" fill="#22c55e"/>
+<text x="784" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">21:00</text>
+<rect x="832" y="299.3" width="42" height="18.7" rx="2" fill="#22c55e"/>
+<rect x="880" y="302.8" width="42" height="15.2" rx="2" fill="#22c55e"/>
+<rect x="928" y="304.8" width="42" height="13.2" rx="2" fill="#22c55e"/>
+<text x="928" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">00:00</text>
+<rect x="976" y="306.3" width="42" height="11.7" rx="2" fill="#22c55e"/>
+<rect x="1024" y="305.6" width="42" height="12.4" rx="2" fill="#22c55e"/>
+<rect x="1072" y="305.6" width="42" height="12.4" rx="2" fill="#22c55e"/>
+<text x="1072" y="352" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#666666">03:00</text>
+<rect x="1120" y="304.4" width="42" height="13.6" rx="2" fill="#22c55e"/>
+<rect x="1168" y="302.8" width="42" height="15.2" rx="2" fill="#22c55e"/>
+<rect x="1168" y="326" width="42" height="3" fill="#000000"/>
+<line x1="64" y1="318" x2="1216" y2="318" stroke="#d4d4d4" stroke-width="1"/>
+<rect x="1040" y="378" width="14" height="3" fill="#000000"/>
+<text x="1062" y="382" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="1" fill="#666666">HEATSHIFT HOURS</text>
+</svg>

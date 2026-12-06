@@ -8,3 +8,7 @@ video/*.mp4
 deck/~$*
 server.log
 .playwright-mcp/
+vercel-login.log
+video/frames4k/
+video/frames4k.txt
+video/rec*.log

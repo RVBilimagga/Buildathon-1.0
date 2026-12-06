@@ -1,3 +1,5 @@
+"use client";
+import { motion } from "motion/react";
 import type { HourRisk, Shift } from "@/lib/heat";
 
 /** 05:00-20:00 hour-of-day strip. Cells in `shift` are filled with their risk colour. */
@@ -15,10 +17,13 @@ export function DayTrack({ label, hours, shift }: { label: string; hours: HourRi
         {cells.map((hr) => {
           const x = byHour.get(hr);
           return (
-            <span
+            <motion.span
               key={hr}
-              className="h-7 flex-1 rounded-[4px] border"
-              style={x ? { background: x.band.color, borderColor: x.band.color, opacity: 0.4 + 0.6 * x.fraction } : { borderColor: "#1f1f1f" }}
+              className="h-7 flex-1 rounded-[4px] border transition-[background-color,border-color] duration-300"
+              style={x ? { background: x.band.color, borderColor: x.band.color } : { borderColor: "var(--line2)", background: "transparent" }}
+              initial={{ opacity: 0, scaleY: 0.5 }}
+              animate={{ opacity: x ? 0.4 + 0.6 * x.fraction : 1, scaleY: 1 }}
+              transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1], delay: (hr - 5) * 0.015 }}
             />
           );
         })}

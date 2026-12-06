@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { motion } from "motion/react";
+import { useId, useRef, useState } from "react";
+import { AnimatePresence, motion, useInView } from "motion/react";
 import type { HourRisk } from "@/lib/heat";
 
 const MIN = 15;
@@ -12,25 +12,38 @@ const dayLabel = (date: string) => {
   return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()}`;
 };
 
+const ease = [0.23, 1, 0.32, 1] as const;
+const spring = { type: "spring", stiffness: 420, damping: 36, mass: 0.7 } as const;
+
 export function Timeline({
   hours,
   nowIdx,
   chosen,
   height = 200,
   interactive = true,
+  eager = false,
 }: {
   hours: HourRisk[];
   nowIdx?: number;
   chosen?: Set<number>;
   height?: number;
   interactive?: boolean;
+  eager?: boolean; // grow bars on mount instead of waiting for scroll-into-view
 }) {
-  const [hov, setHov] = useState<number | null>(null);
+  const [hov, setHov] = useState<{ k: number; x: number } | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const inV = useInView(wrap, { once: true, margin: "0px 0px -40px 0px" });
+  const seen = eager || inV;
+  const gid = useId();
   const n = hours.length;
-  const h = hov !== null ? hours[hov] : null;
+  const h = hov ? hours[hov.k] : null;
+  const over = (k: number) => {
+    const w = wrap.current?.clientWidth ?? 0;
+    setHov({ k, x: Math.min(Math.max(((k + 0.5) / n) * w, 130), Math.max(w - 130, 130)) });
+  };
 
   return (
-    <div className="relative" onMouseLeave={() => setHov(null)}>
+    <div ref={wrap} className="relative" onMouseLeave={() => setHov(null)}>
       <div className="flex items-end gap-[2px]" style={{ height }}>
         {hours.map((x, k) => (
           <button
@@ -39,29 +52,27 @@ export function Timeline({
             disabled={!interactive}
             tabIndex={interactive ? 0 : -1}
             aria-label={`${x.date} ${String(x.hour).padStart(2, "0")}:00, WBGT ${x.wbgt.toFixed(1)} degrees, ${x.band.label}`}
-            onMouseEnter={() => setHov(k)}
-            onFocus={() => setHov(k)}
+            onMouseEnter={() => over(k)}
+            onFocus={() => over(k)}
             onBlur={() => setHov(null)}
-            className="relative flex h-full min-w-0 flex-1 items-end disabled:cursor-default"
+            className="relative flex h-full min-w-0 flex-1 items-end rounded-[3px] disabled:cursor-default"
           >
             <motion.span
-              className="block w-full rounded-t-[3px]"
-              style={{
-                height: `${pct(x.wbgt)}%`,
-                background: x.band.color,
-                transformOrigin: "bottom",
-                opacity: hov === null || hov === k ? 1 : 0.55,
-                transition: "opacity 150ms ease",
-              }}
-              initial={{ scaleY: 0 }}
-              whileInView={{ scaleY: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: Math.min(k * 0.012, 0.6) }}
+              className="block h-full w-full rounded-t-[3px]"
+              style={{ transformOrigin: "bottom", opacity: !hov || hov.k === k ? 1 : 0.5, transition: "opacity 150ms ease" }}
+              initial={{ scaleY: 0, backgroundColor: x.band.color }}
+              animate={{ scaleY: seen ? pct(x.wbgt) / 100 : 0, backgroundColor: x.band.color }}
+              transition={{ duration: 0.45, ease, delay: Math.min(k * 0.01, 0.5) }}
             />
             {nowIdx === x.i && (
-              <span aria-hidden className="pointer-events-none absolute -bottom-0 -top-5 left-0 w-px bg-white">
-                <span className="eyebrow absolute -top-0.5 left-1 text-white">Now</span>
-              </span>
+              <motion.span
+                layoutId={`now-${gid}`}
+                transition={spring}
+                aria-hidden
+                className="pointer-events-none absolute -top-5 bottom-0 left-0 w-px bg-foreground"
+              >
+                <span className="eyebrow absolute -top-0.5 left-1 text-foreground">Now</span>
+              </motion.span>
             )}
           </button>
         ))}
@@ -69,7 +80,13 @@ export function Timeline({
       {chosen && (
         <div className="mt-1 flex gap-[2px]" aria-hidden>
           {hours.map((x) => (
-            <span key={x.i} className={`h-[3px] flex-1 rounded-full ${chosen.has(x.i) ? "bg-white" : "bg-transparent"}`} />
+            <motion.span
+              key={x.i}
+              className="h-[3px] flex-1 rounded-full bg-foreground"
+              initial={false}
+              animate={{ opacity: chosen.has(x.i) ? 1 : 0, scaleX: chosen.has(x.i) ? 1 : 0.4 }}
+              transition={{ duration: 0.25, ease }}
+            />
           ))}
         </div>
       )}
@@ -79,30 +96,42 @@ export function Timeline({
             {x.hour % 6 === 0 && (
               <span className="absolute left-0 whitespace-nowrap">
                 {String(x.hour).padStart(2, "0")}
-                {x.hour === 0 && <span className="block text-[#bbb]">{dayLabel(x.date)}</span>}
+                {x.hour === 0 && <span className="block text-foreground/70">{dayLabel(x.date)}</span>}
               </span>
             )}
           </span>
         ))}
       </div>
-      {h && interactive && (
-        <div
-          role="status"
-          className="pointer-events-none absolute z-10 w-max max-w-[260px] -translate-x-1/2 -translate-y-full rounded-lg border border-line2 bg-black px-3 py-2 text-xs shadow-xl"
-          style={{ left: `clamp(130px, ${((hov! + 0.5) / n) * 100}%, calc(100% - 130px))`, top: -8 }}
-        >
-          <div className="font-mono text-muted">
-            {dayLabel(h.date)} {String(h.hour).padStart(2, "0")}:00
-          </div>
-          <div className="mt-1 flex items-center gap-2 font-medium">
-            <span className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
-            WBGT {h.wbgt.toFixed(1)} °C · {h.band.label}
-          </div>
-          <div className="mt-1 font-mono text-[11px] text-muted">
-            {h.t.toFixed(0)}°C · RH {h.rh.toFixed(0)}% · work {Math.round(h.fraction * 100)}% / rest {Math.round((1 - h.fraction) * 100)}% · water {h.waterMl} ml/h
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {h && hov && interactive && (
+          <motion.div
+            key="tip"
+            className="pointer-events-none absolute left-0 z-10"
+            style={{ top: -8 }}
+            initial={{ x: hov.x, opacity: 0 }}
+            animate={{ x: hov.x, opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            transition={{ x: spring, opacity: { duration: 0.15 } }}
+          >
+            <div
+              role="status"
+              className="w-max max-w-[260px] -translate-x-1/2 -translate-y-full rounded-lg border border-line2 bg-card px-3 py-2 text-xs"
+              style={{ boxShadow: "var(--elev)" }}
+            >
+              <div className="font-mono text-muted">
+                {dayLabel(h.date)} {String(h.hour).padStart(2, "0")}:00
+              </div>
+              <div className="mt-1 flex items-center gap-2 font-medium">
+                <span className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
+                WBGT {h.wbgt.toFixed(1)} °C · {h.band.label}
+              </div>
+              <div className="mt-1 font-mono text-[11px] text-muted">
+                {h.t.toFixed(0)}°C · RH {h.rh.toFixed(0)}% · work {Math.round(h.fraction * 100)}% / rest {Math.round((1 - h.fraction) * 100)}% · water {h.waterMl} ml/h
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

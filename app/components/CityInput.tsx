@@ -70,18 +70,19 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
           else if (e.key === "Enter" && open && opts[active]) { e.preventDefault(); pick(opts[active]); }
           else if (e.key === "Escape") setOpen(false);
         }}
-        className="w-full rounded-lg border border-line2 bg-black px-3 py-2 text-sm placeholder:text-muted focus-visible:border-white"
+        className="w-full rounded-lg border border-line2 bg-surface px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted focus-visible:border-foreground focus-visible:shadow-[0_0_0_3px_var(--line)]"
       />
       <AnimatePresence>
         {open && (
           <motion.ul
             id="city-list"
             role="listbox"
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-line2 bg-black shadow-2xl"
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
+            transition={{ duration: 0.18 }}
+            style={{ transformOrigin: "top", boxShadow: "var(--elev)" }}
+            className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-lg border border-line2 bg-card p-1"
           >
             {busy && <li className="px-3 py-2 text-sm text-muted">Searching…</li>}
             {err && <li className="px-3 py-2 text-sm text-muted">Search unavailable. Check your connection.</li>}
@@ -95,7 +96,7 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
                 data-testid="city-option"
                 onMouseDown={(e) => { e.preventDefault(); pick(c); }}
                 onMouseEnter={() => setActive(k)}
-                className={`cursor-pointer px-3 py-2 text-sm ${k === active ? "bg-[#161616]" : ""}`}
+                className={`cursor-pointer rounded-md px-3 py-2 text-sm transition-colors duration-100 ${k === active ? "bg-foreground/[0.07]" : ""}`}
               >
                 {c.name}
                 <span className="text-muted">{[c.admin, c.country].filter(Boolean).length ? ", " + [c.admin, c.country].filter(Boolean).join(", ") : ""}</span>

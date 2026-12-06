@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 72" width="1280" height="72" role="img" aria-label="Risk scale: Safe 100% work, Caution 75%, High 50%, Extreme 25%, Stop 0%.">
+<rect width="1280" height="72" fill="#000000"/>
+<line x1="0" y1="0.5" x2="1280" y2="0.5" stroke="#2e2e2e"/><line x1="0" y1="71.5" x2="1280" y2="71.5" stroke="#2e2e2e"/>
+<rect x="64" y="22" width="28" height="28" rx="3" fill="#22c55e"/>
+<text x="104" y="33" font-family="Geist, Inter, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#ededed">Safe</text>
+<text x="104" y="49" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#a1a1a1">100% work</text>
+<rect x="296" y="22" width="28" height="28" rx="3" fill="#eab308"/>
+<text x="336" y="33" font-family="Geist, Inter, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#ededed">Caution</text>
+<text x="336" y="49" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#a1a1a1">75%</text>
+<rect x="528" y="22" width="28" height="28" rx="3" fill="#f97316"/>
+<text x="568" y="33" font-family="Geist, Inter, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#ededed">High</text>
+<text x="568" y="49" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#a1a1a1">50%</text>
+<rect x="760" y="22" width="28" height="28" rx="3" fill="#ef4444"/>
+<text x="800" y="33" font-family="Geist, Inter, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#ededed">Extreme</text>
+<text x="800" y="49" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#a1a1a1">25%</text>
+<rect x="992" y="22" width="28" height="28" rx="3" fill="#a855f7"/>
+<text x="1032" y="33" font-family="Geist, Inter, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#ededed">Stop</text>
+<text x="1032" y="49" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#a1a1a1">0%</text>
+</svg>

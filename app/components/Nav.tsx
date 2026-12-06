@@ -1,18 +1,20 @@
 import Link from "next/link";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Nav() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-black/80 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-background/70 backdrop-blur-xl backdrop-saturate-150">
       <nav aria-label="Main" className="mx-auto flex h-14 max-w-[1100px] items-center justify-between px-5">
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
           <span aria-hidden className="inline-block h-3 w-3 rounded-full bg-gradient-to-r from-safe via-high to-stop" />
           HeatShift
         </Link>
-        <div className="flex items-center gap-5 text-sm text-muted">
-          <Link href="/#how" className="hidden transition-colors hover:text-white sm:inline">How it works</Link>
-          <Link href="/plan" className="press rounded-lg border border-line2 px-3 py-1.5 text-white hover:bg-white hover:text-black">
+        <div className="flex items-center gap-3 text-sm text-muted sm:gap-5">
+          <Link href="/#how" className="hidden transition-colors hover:text-foreground sm:inline">How it works</Link>
+          <Link href="/plan" className="press rounded-lg border border-line2 px-3 py-1.5 text-foreground hover:bg-inverse hover:text-inverse-fg">
             Plan a shift <span aria-hidden>→</span>
           </Link>
+          <ThemeToggle />
         </div>
       </nav>
     </header>

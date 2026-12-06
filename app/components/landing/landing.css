@@ -1,0 +1,8 @@
+/* Landing-only. Chart motion is inline (transform/opacity); this just honours reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .lp-chart, .lp-chart * { transition: none !important; }
+}
+.lp-link-arrow { display: inline-block; transition: transform 200ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .lp-link:hover .lp-link-arrow { transform: translateX(3px); }
+}
