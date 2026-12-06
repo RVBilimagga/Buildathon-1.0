@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --background: #000;
+  --foreground: #ededed;
+  --line: #1f1f1f;
+  --line2: #2e2e2e;
+  --muted: #8f8f8f;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-muted: var(--muted);
+  --color-safe: #22c55e;
+  --color-caution: #eab308;
+  --color-high: #f97316;
+  --color-extreme: #ef4444;
+  --color-stop: #a855f7;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html { color-scheme: dark; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; }
+::selection { background: #fff; color: #000; }
+
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+
+.eyebrow { font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.card { border: 1px solid var(--line); border-radius: 12px; background: #000; }
+.dot-grid {
+  background-image: radial-gradient(#2a2a2a 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 72%);
+}
+.press { transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+.press:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .lift { transition: transform 200ms var(--ease-out), border-color 200ms ease; }
+  .lift:hover { transform: translateY(-2px); border-color: var(--line2); }
+}
+.skeleton { background: linear-gradient(90deg, #0d0d0d, #181818, #0d0d0d); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 8px; }
+@keyframes sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } * { scroll-behavior: auto !important; } }
+
+input[type="range"] { accent-color: #fff; width: 100%; height: 20px; cursor: pointer; }

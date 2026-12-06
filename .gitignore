@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.vercel/
+.env*
+video/frames/
+video/frames.txt
+video/*.mp4
+deck/~$*
+server.log
+.playwright-mcp/
