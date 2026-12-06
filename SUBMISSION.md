@@ -17,13 +17,13 @@ Climate & sustainability · HeatShift — heat-safe shift planner for outdoor wo
 ## GitHub link
 
 ```
-<!-- GITHUB_LINK -->
+https://github.com/RVBilimagga/Buildathon-1.0
 ```
 
 ## Live URL
 
 ```
-<!-- LIVE_URL -->
+https://heatshift-pearl.vercel.app
 ```
 
 ## Demo video

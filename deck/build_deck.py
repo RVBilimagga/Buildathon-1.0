@@ -248,11 +248,11 @@ for i in range(3):
     y = 3.2 + i * 0.7
     rect(s, 0.6, y + 0.55, 6.0, 0.01, LINE)
     t(s, 0.6, y, 6.0, 0.5, "[Your name] — [role]", 20, GRAY)
-links = ["Live app", "GitHub", "Demo video"]
-for i, l in enumerate(links):
+links = [("Live app", "heatshift-pearl.vercel.app"), ("GitHub", "github.com/RVBilimagga/Buildathon-1.0"), ("Demo video", "[link]")]
+for i, (l, url) in enumerate(links):
     y = 3.2 + i * 0.7
     mono(s, 7.4, y + 0.08, 1.8, l, 12, DIM)
-    t(s, 9.2, y, 3.5, 0.5, "[link]", 18, GRAY, MONO)
+    t(s, 9.2, y, 3.9, 0.5, url, 12, WHITE if url != "[link]" else GRAY, MONO)
     rect(s, 7.4, y + 0.55, 5.33, 0.01, LINE)
 t(s, 0.6, 6.2, 12, 0.5, "HeatShift. Plan around the heat.", 22, WHITE, SEMI)
 
