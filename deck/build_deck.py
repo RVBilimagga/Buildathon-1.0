@@ -248,11 +248,11 @@ y = 3.2
 rect(s, 0.6, y + 0.55, 6.0, 0.01, LINE)
 t(s, 0.6, y, 6.0, 0.5, "Rishith Venu Bilimagga", 20, WHITE)
 mono(s, 0.6, y + 0.75, 6.0, "Solo builder: product, model, design, engineering", 12, DIM)
-links = [("Live app", "heatshift-pearl.vercel.app"), ("GitHub", "github.com/RVBilimagga/Buildathon-1.0"), ("Demo video", "[link]")]
+links = [("Live app", "heatshift-pearl.vercel.app"), ("GitHub", "github.com/RVBilimagga/Buildathon-1.0"), ("Demo video", "drive.google.com/file/d/1f8HZ8EYtpc8ViY0dkeNk01D2erKbZfcJ")]
 for i, (l, url) in enumerate(links):
     y = 3.2 + i * 0.7
     mono(s, 7.4, y + 0.08, 1.8, l, 12, DIM)
-    t(s, 9.2, y, 3.9, 0.5, url, 12, WHITE if url != "[link]" else GRAY, MONO)
+    t(s, 9.2, y, 4.2, 0.5, url, 10 if len(url) > 40 else 12, WHITE if url != "[link]" else GRAY, MONO)
     rect(s, 7.4, y + 0.55, 5.33, 0.01, LINE)
 t(s, 0.6, 6.2, 12, 0.5, "HeatShift. Plan around the heat.", 22, WHITE, SEMI)
 
