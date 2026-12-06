@@ -1,8 +1,31 @@
-/* Landing-only. Chart motion is inline (transform/opacity); this just honours reduced motion. */
-@media (prefers-reduced-motion: reduce) {
-  .lp-chart, .lp-chart * { transition: none !important; }
-}
+/* Landing-only. Chart motion is inline (transform/opacity). Reduced motion is honoured here. */
+.lp-chart { cursor: crosshair; }
+.lp-chart text { font-variant-numeric: tabular-nums; }
+
+/* story step text: rises 8px into focus, dims when inactive (still readable) */
+.lp-step > * { transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out); }
+.lp-step[data-on="false"] > * { opacity: 0.38; transform: translateY(8px); }
+
+/* caution yellow and green fills thin out on a light page: give colour fills a hairline edge there */
+:root.light .lp-bar, :root.light .lp-strip > span { stroke: rgb(0 0 0 / 0.22); stroke-width: 0.75px; }
+:root.light .lp-strip > span { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); }
+:root.light .lp-swatch { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
+
+/* data text */
+.lp-num { font-variant-numeric: tabular-nums; }
+
+/* scrollable regions keep a visible, themed focus ring */
+.lp-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.lp-scroll:focus-visible { outline: 2px solid var(--inverse); outline-offset: 2px; border-radius: 0; }
+
 .lp-link-arrow { display: inline-block; transition: transform 200ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .lp-link:hover .lp-link-arrow { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-chart, .lp-chart * { transition: none !important; }
+  .lp-step > * { transition: opacity 200ms linear; }
+  .lp-step[data-on="false"] > * { transform: none; }
+  .lp-link-arrow { transition: none; }
 }

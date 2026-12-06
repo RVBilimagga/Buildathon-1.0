@@ -18,6 +18,8 @@
   --card-hi: inset 0 1px 0 rgb(255 255 255 / 0.05);
   --elev: 0 12px 32px -8px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.04);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* text-safe risk shades: on dark the raw scale colours work as text */
+  --risk-mix: 0%;
   color-scheme: dark;
 }
 :root.light {
@@ -25,9 +27,9 @@
   --foreground: #171717;
   --surface: #f2f2f2;
   --card: #fff;
-  --line: #ebebeb;
-  --line2: #d4d4d4;
-  --muted: #666;
+  --line: #e6e6e6;
+  --line2: #cfcfcf;
+  --muted: #5f5f5f;
   --inverse: #171717;
   --inverse-fg: #fff;
   --dot: #d9d9d9;
@@ -37,6 +39,8 @@
   --spot: rgb(0 0 0 / 0.045);
   --card-hi: 0 1px 2px rgb(0 0 0 / 0.04);
   --elev: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.06);
+  /* darken risk colours toward black when used as text on white (yellow #eab308 is ~1.9:1 raw) */
+  --risk-mix: 38%;
   color-scheme: light;
 }
 
@@ -59,13 +63,15 @@
   --font-mono: var(--font-geist-mono);
 }
 
-body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 ::selection { background: var(--inverse); color: var(--inverse-fg); }
 html.theme-anim, html.theme-anim * { transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease !important; }
 
 :focus-visible { outline: 2px solid var(--inverse); outline-offset: 2px; border-radius: 6px; }
 
-.eyebrow { font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+/* every mono figure is tabular so digits never jitter */
+.font-mono { font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--font-geist-mono), monospace; font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card { border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--card-hi); }
 .dot-grid {
   background-image: radial-gradient(var(--dot) 1px, transparent 1px);
@@ -73,67 +79,47 @@ html.theme-anim, html.theme-anim * { transition: background-color 250ms ease, bo
   mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 72%);
   -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 72%);
 }
-.press { transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+.press { transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease; -webkit-tap-highlight-color: transparent; }
 .press:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
   .lift { transition: transform 200ms var(--ease-out), border-color 200ms ease; }
   .lift:hover { transform: translateY(-2px); border-color: var(--line2); }
 }
-.skeleton { background: linear-gradient(90deg, var(--sk1), var(--sk2), var(--sk1)); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: 8px; }
-@keyframes sk { to { background-position: -200% 0; } }
+
+/* loading placeholder: opacity pulse (compositor only), no shimmer sweep */
+.skeleton { background: var(--sk2); border-radius: 8px; animation: skp 1.5s ease-in-out infinite; }
+@keyframes skp { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } * { scroll-behavior: auto !important; } }
 
 @property --risk { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
-/* cursor spotlight (pointer position set from JS as --mx/--my, no re-render) */
-.spotlight { position: relative; isolation: isolate; }
-.spotlight::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), var(--spot), transparent 65%);
-  transition: opacity 300ms ease;
-}
-@media (hover: hover) and (pointer: fine) { .spotlight:hover::before { opacity: 1; } }
+/* a risk-scale colour used as text: raw on dark, darkened on light so caution yellow stays readable */
+.risk-text { color: color-mix(in srgb, var(--risk) calc(100% - var(--risk-mix)), #000); transition: color 300ms ease; }
 
-/* risk-tinted glow behind a card, colour animates via @property */
-.risk-glow { transition: --risk 500ms ease; }
-.risk-glow::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(70% 120% at 12% 0%, color-mix(in srgb, var(--risk) 20%, transparent), transparent 70%);
-}
-.risk-glow { border-color: color-mix(in srgb, var(--risk) 28%, var(--line)); }
+.btn-primary { background: var(--inverse); color: var(--inverse-fg); }
+@media (hover: hover) and (pointer: fine) { .btn-primary:hover { background: color-mix(in srgb, var(--inverse) 86%, var(--background)); } }
 
-.page-grid {
-  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 48px 48px; background-position: center top;
-  mask-image: radial-gradient(ellipse 65% 90% at 50% 0%, #000 0%, transparent 72%);
-  -webkit-mask-image: radial-gradient(ellipse 65% 90% at 50% 0%, #000 0%, transparent 72%);
-}
-.page-glow { background: radial-gradient(40% 70% at 50% 0%, color-mix(in srgb, var(--color-high) 13%, transparent), transparent 70%); }
+.no-sb { scrollbar-width: none; }
+.no-sb::-webkit-scrollbar { display: none; }
 
-.btn-primary { position: relative; overflow: hidden; background: var(--inverse); color: var(--inverse-fg); }
-.btn-primary::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 38%, rgb(128 128 128 / 0.4) 50%, transparent 62%);
-  transform: translateX(-130%);
-}
-@media (hover: hover) and (pointer: fine) { .btn-primary:hover::after { transform: translateX(130%); transition: transform 700ms var(--ease-out); } }
-
+/* range: 44px touch row, 24px thumb */
 input[type="range"] {
-  --p: 50%; -webkit-appearance: none; appearance: none; width: 100%; height: 28px; cursor: pointer; background: transparent; border-radius: 0;
+  --p: 50%; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; cursor: pointer; background: transparent; border-radius: 0; margin: 0; touch-action: pan-y;
 }
 input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--inverse) var(--p), var(--line2) var(--p)); }
 input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line2); }
 input[type="range"]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--inverse); }
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%;
-  background: var(--inverse); border: 3px solid var(--background); box-shadow: 0 0 0 1px var(--line2), 0 2px 6px rgb(0 0 0 / 0.3);
+  -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%;
+  background: var(--inverse); border: 4px solid var(--background); box-shadow: 0 0 0 1px var(--line2);
   transition: transform 160ms var(--ease-out);
 }
 input[type="range"]::-moz-range-thumb {
-  width: 12px; height: 12px; border-radius: 50%; background: var(--inverse); border: 3px solid var(--background); box-shadow: 0 0 0 1px var(--line2);
+  width: 16px; height: 16px; border-radius: 50%; background: var(--inverse); border: 4px solid var(--background); box-shadow: 0 0 0 1px var(--line2);
 }
-input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
-
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--line2), 0 0 0 4px var(--line2); }
 
 .theme-icon-moon { display: none; }
 :root.light .theme-icon-sun { display: none; }

@@ -39,25 +39,27 @@ const HEATWAVE_DATA: Data = { wx: HEATWAVE, nowIdx: HEATWAVE_NOW_HOUR };
 const cardEase = [0.23, 1, 0.32, 1] as const;
 const pop = { type: "spring", duration: 0.4, bounce: 0.15 } as const;
 
-/** Card: rises in on mount, cursor spotlight on hover (pointer position goes to CSS vars, no re-render). */
-function Card({ children, className = "", delay = 0, id, label, style, glow }: {
-  children: React.ReactNode; className?: string; delay?: number; id?: string; label?: string; style?: React.CSSProperties; glow?: boolean;
+/** Numbered editorial section: hairline rule, mono label, content. Rises in once on mount. */
+function Section({ n, title, note, aside, children, id, className = "", delay = 0, style }: {
+  n: string; title: string; note?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; id?: string; className?: string; delay?: number; style?: React.CSSProperties;
 }) {
   return (
     <motion.section
       id={id}
-      aria-label={label}
-      initial={{ opacity: 0, y: 14 }}
+      aria-label={title}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: cardEase, delay }}
-      onPointerMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }}
       style={style}
-      className={`card spotlight ${glow ? "risk-glow" : ""} ${className}`}
+      className={`border-t border-line pt-5 sm:pt-6 ${className}`}
     >
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-6">
+        <div className="min-w-0">
+          <h2 className="eyebrow flex items-center gap-2"><span className="text-foreground">{n}</span><span aria-hidden className="h-px w-4 bg-line2" />{title}</h2>
+          {note && <p className="mt-2 max-w-prose text-pretty text-sm text-muted">{note}</p>}
+        </div>
+        {aside}
+      </header>
       {children}
     </motion.section>
   );
@@ -121,131 +123,128 @@ export function Planner() {
 
   return (
     <div>
-      <motion.div className="mb-9" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: cardEase }}>
+      <motion.div className="mb-8 sm:mb-12" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: cardEase }}>
         <p className="eyebrow mb-3">Shift planner</p>
-        <h1 className="text-balance text-4xl font-semibold tracking-tighter sm:text-5xl">Plan a heat-safe shift</h1>
-        <p className="mt-3 max-w-xl text-pretty text-base text-muted">Hourly WBGT risk, a split-shift plan and a worker alert, straight from the forecast.</p>
+        <h1 className="text-balance text-[clamp(2.25rem,9vw,4.5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">Plan a heat-safe shift</h1>
+        <p className="mt-4 max-w-xl text-pretty text-base text-muted sm:text-lg">Hourly WBGT risk, a split-shift plan and a worker alert, straight from the forecast.</p>
       </motion.div>
 
       {/* Controls */}
-      <Card label="Controls" className="grid gap-6 p-5 md:grid-cols-2 lg:grid-cols-12" delay={0.05}>
-        <div className="lg:col-span-4">
-          <label htmlFor="city-input" className="eyebrow mb-2 block">Site location</label>
-          <CityInput
-            value={city}
-            onPick={(c) => {
-              setCity(c);
-              if (scenario !== "live") pickScenario("live");
-            }}
-          />
-        </div>
-        <div className="lg:col-span-4">
-          <span id="workload-label" className="eyebrow mb-2 block">Workload</span>
-          <Segmented
-            labelledBy="workload-label"
-            value={workload}
-            onChange={(v) => setWorkload(v as Workload)}
-            options={[["light", "Light"], ["moderate", "Moderate"], ["heavy", "Heavy"]]}
-            testPrefix="workload-"
-          />
-        </div>
-        <div className="lg:col-span-4">
-          <label htmlFor="hours-slider" className="eyebrow mb-1 flex justify-between">
-            <span>Required work hours</span>
-            <span className="text-foreground tabular-nums">{required} h</span>
-          </label>
-          <input id="hours-slider" type="range" min={4} max={10} step={1} value={required} style={{ "--p": `${((required - 4) / 6) * 100}%` } as React.CSSProperties} onChange={(e) => setRequired(+e.target.value)} />
-        </div>
-        <div className="flex items-center justify-between gap-4 lg:col-span-4">
-          <div>
-            <span id="acc-label" className="eyebrow block">Acclimatized crew</span>
-            <span className="text-xs text-muted">Off adds a 2.5 °C safety margin</span>
-          </div>
-          <button
-            id="acclimatized-toggle"
-            data-testid="acclimatized-toggle"
-            role="switch"
-            aria-checked={acclim}
-            aria-labelledby="acc-label"
-            onClick={() => setAcclim((a) => !a)}
-            className={`press relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-200 ${acclim ? "border-inverse bg-inverse" : "border-line2 bg-surface"}`}
-          >
-            <motion.span
-              initial={false}
-              animate={{ x: acclim ? 20 : 0 }}
-              transition={pop}
-              className={`absolute left-0.5 top-0.5 h-[18px] w-[18px] rounded-full transition-colors duration-200 ${acclim ? "bg-inverse-fg" : "bg-muted"}`}
+      <Section n="00" title="Controls" className="relative z-20" delay={0.05}>
+        <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <label htmlFor="city-input" className="eyebrow mb-2 block">Site location</label>
+            <CityInput
+              value={city}
+              onPick={(c) => {
+                setCity(c);
+                if (scenario !== "live") pickScenario("live");
+              }}
             />
-          </button>
+          </div>
+          <div className="lg:col-span-4">
+            <span id="workload-label" className="eyebrow mb-2 block">Workload</span>
+            <Segmented
+              labelledBy="workload-label"
+              value={workload}
+              onChange={(v) => setWorkload(v as Workload)}
+              options={[["light", "Light"], ["moderate", "Moderate"], ["heavy", "Heavy"]]}
+              testPrefix="workload-"
+            />
+          </div>
+          <div className="md:col-span-2 lg:col-span-4">
+            <label htmlFor="hours-slider" className="eyebrow flex items-baseline justify-between">
+              <span>Required work hours</span>
+              <span className="font-mono text-lg normal-case tracking-normal text-foreground">{required} h</span>
+            </label>
+            <input id="hours-slider" type="range" min={4} max={10} step={1} value={required} style={{ "--p": `${((required - 4) / 6) * 100}%` } as React.CSSProperties} onChange={(e) => setRequired(+e.target.value)} />
+            <div aria-hidden className="-mt-1.5 flex justify-between px-3 font-mono text-[11px] leading-4 text-muted">
+              {[4, 5, 6, 7, 8, 9, 10].map((n) => <span key={n} className={`w-3 text-center ${n === required ? "text-foreground" : ""}`}>{n}</span>)}
+            </div>
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-4 lg:col-span-4">
+            <div>
+              <span id="acc-label" className="eyebrow block">Acclimatized crew</span>
+              <span className="mt-0.5 block text-sm text-muted">Off adds a 2.5 °C safety margin</span>
+            </div>
+            <button
+              id="acclimatized-toggle"
+              data-testid="acclimatized-toggle"
+              role="switch"
+              aria-checked={acclim}
+              aria-labelledby="acc-label"
+              onClick={() => setAcclim((a) => !a)}
+              className={`press relative h-8 w-14 shrink-0 rounded-full border transition-colors duration-200 before:absolute before:-inset-1.5 before:content-[''] ${acclim ? "border-inverse bg-inverse" : "border-line2 bg-surface"}`}
+            >
+              <motion.span
+                initial={false}
+                animate={{ x: acclim ? 24 : 0 }}
+                transition={pop}
+                className={`absolute left-1 top-1 h-6 w-6 rounded-full transition-colors duration-200 ${acclim ? "bg-inverse-fg" : "bg-muted"}`}
+              />
+            </button>
+          </div>
+          <div className="lg:col-span-8">
+            <span id="scenario-label" className="eyebrow mb-2 block">Scenario</span>
+            <Segmented
+              labelledBy="scenario-label"
+              value={scenario}
+              onChange={(v) => pickScenario(v as Scenario)}
+              options={[["live", "Live forecast"], ["heatwave", "Heatwave replay"]]}
+              testPrefix="scenario-"
+              className="sm:max-w-md"
+            />
+            <AnimatePresence initial={false}>
+              {scenario === "heatwave" && (
+                <motion.p
+                  key="hw"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                  className="mt-3 max-w-prose text-pretty text-sm text-muted"
+                >
+                  Bundled 48 h replay of a Nagpur heatwave day, May 2024 (synthetic, 30 to 46 °C). The city search is paused.
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
-        <div className="lg:col-span-8">
-          <span id="scenario-label" className="eyebrow mb-2 block">Scenario</span>
-          <Segmented
-            labelledBy="scenario-label"
-            value={scenario}
-            onChange={(v) => pickScenario(v as Scenario)}
-            options={[["live", "Live forecast"], ["heatwave", "Heatwave day (May 2024 replay)"]]}
-            testPrefix="scenario-"
-          />
-          <AnimatePresence initial={false}>
-            {scenario === "heatwave" && (
-              <motion.p
-                key="hw"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                className="mt-2 text-xs text-muted"
-              >
-                Bundled 48 h replay of a Nagpur heatwave day (synthetic, 30 to 46 °C). The city search is paused.
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-      </Card>
+      </Section>
 
-      <div className="mt-6" aria-live="polite">
+      <div className="mt-10 sm:mt-14" aria-live="polite">
         {load.s === "loading" && <Skeleton />}
         {load.s === "error" && (
-          <div role="alert" className="card flex flex-wrap items-center justify-between gap-4 p-6">
-            <div>
-              <p className="font-medium">Could not load the forecast</p>
-              <p className="mt-1 text-sm text-muted">{load.msg}. Check your connection and try again.</p>
+          <div role="alert" className="rounded-xl border border-line p-5 sm:p-6">
+            <p className="flex items-center gap-2 font-medium"><span aria-hidden className="h-2 w-2 rounded-full bg-extreme" />Could not load the forecast</p>
+            <p className="mt-2 max-w-prose text-sm text-muted">{load.msg}. Check your connection and try again, or explore the bundled heatwave replay without a network.</p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <button onClick={() => setTries((t) => t + 1)} className="press btn-primary h-11 rounded-lg px-5 text-sm font-medium">Retry</button>
+              <button onClick={() => pickScenario("heatwave")} className="press h-11 rounded-lg border border-line2 px-5 text-sm hover:border-foreground">Open heatwave replay</button>
             </div>
-            <button onClick={() => setTries((t) => t + 1)} className="press btn-primary rounded-lg px-4 py-2 text-sm font-medium">
-              Retry
-            </button>
           </div>
         )}
       </div>
 
       {result && (
-        <div className="space-y-6">
+        <div className="space-y-10 sm:space-y-14">
           <Now result={result} cityName={cityName} />
 
-          <Card id="timeline" className="p-5" delay={0.08}>
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">48 h WBGT timeline</p>
-                <p className="mt-1 text-sm text-muted">Bar height is WBGT. Ticks below mark the recommended hours.</p>
-              </div>
-              <Legend />
-            </div>
+          <Section
+            n="02"
+            id="timeline"
+            title="48 h WBGT timeline"
+            note="Bar height is WBGT in °C. The bar under each hour marks the recommended hours."
+            aside={<Legend />}
+            delay={0.08}
+          >
             <Timeline eager hours={result.view} nowIdx={result.nowIdx} chosen={new Set(result.cmp.opt.idxs)} />
-          </Card>
+            <p className="mt-1 font-mono text-[11px] text-muted md:hidden">Swipe to scroll · tap a bar for detail</p>
+          </Section>
 
           <Optimizer result={result} required={required} />
           <Schedule result={result} />
 
-          <Card id="alert" className="p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow">Worker alert</p>
-                <p className="mt-1 text-sm text-muted">One tap to WhatsApp. Workers need no app.</p>
-              </div>
-              <div className="w-44">
-                <Segmented labelledBy="" ariaLabel="Alert language" value={lang} onChange={(v) => setLang(v as Lang)} options={[["en", "English"], ["hi", "हिन्दी"]]} testPrefix="lang-" />
-              </div>
-            </div>
+          <Section n="05" id="alert" title="Worker alert" note="One tap to WhatsApp. Workers need no app." aside={<Segmented labelledBy="" ariaLabel="Alert language" value={lang} onChange={(v) => setLang(v as Lang)} options={[["en", "English"], ["hi", "हिन्दी"]]} testPrefix="lang-" className="w-full sm:w-56" />}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.pre
                 key={lang}
@@ -254,22 +253,22 @@ export function Planner() {
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 exit={{ opacity: 0, filter: "blur(2px)", transition: { duration: 0.1 } }}
                 transition={{ duration: 0.2 }}
-                className="whitespace-pre-wrap rounded-lg border border-line bg-surface p-4 font-sans text-sm leading-relaxed"
+                className="whitespace-pre-wrap rounded-xl border border-line bg-surface p-4 font-sans text-[15px] leading-relaxed sm:p-5"
               >
                 {text}
               </motion.pre>
             </AnimatePresence>
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <a
                 data-testid="share-whatsapp"
                 href={`https://wa.me/?text=${encodeURIComponent(text)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="press btn-primary rounded-lg px-4 py-2 text-sm font-medium"
+                className="press btn-primary inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-medium sm:h-11"
               >
                 Share on WhatsApp
               </a>
-              <button data-testid="copy-alert" onClick={copy} className="press min-w-[96px] rounded-lg border border-line2 px-4 py-2 text-sm hover:border-foreground">
+              <button data-testid="copy-alert" onClick={copy} className="press inline-flex h-12 items-center justify-center rounded-lg border border-line2 px-5 text-sm hover:border-foreground sm:h-11 sm:min-w-32">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span key={copied ? "c" : "n"} className="block" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.12 }}>
                     {copied ? "Copied" : "Copy text"}
@@ -277,9 +276,9 @@ export function Planner() {
                 </AnimatePresence>
               </button>
             </div>
-          </Card>
+          </Section>
 
-          <p className="pb-4 text-xs text-muted">
+          <p className="max-w-prose border-t border-line pt-5 text-pretty text-xs leading-relaxed text-muted">
             Approximate model, not a medical device. WBGT is estimated from forecast temperature, humidity, wind and solar radiation using the Stull
             wet-bulb formula and an empirical globe-temperature approximation; limits follow ACGIH TLVs. Follow your site safety officer and local law.
             Weather data: Open-Meteo.
@@ -301,36 +300,46 @@ function Now({ result, cityName }: { result: R; cityName: string }) {
     ["Sun", h.sr, " W/m²"],
   ];
   return (
-    <Card label="Current conditions" glow style={{ "--risk": h.band.color } as React.CSSProperties} className="p-5 sm:p-6" delay={0.04}>
-      <div className="flex flex-wrap items-end justify-between gap-6">
+    <Section n="01" title="Conditions now" note={<>{cityName} · {p2(h.hour)}:00 local</>} style={{ "--risk": h.band.color } as React.CSSProperties} delay={0.04}>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div>
-          <p className="eyebrow">Now · {cityName} · {p2(h.hour)}:00 local</p>
-          <div className="mt-3 flex items-baseline gap-3">
-            <span className="font-mono text-7xl font-medium leading-none tracking-tighter sm:text-8xl" style={{ color: h.band.color }}>
+          <div className="flex items-baseline gap-2 sm:gap-3">
+            <span className="risk-text font-mono text-[clamp(4.5rem,24vw,8rem)] font-medium leading-[0.85] tracking-tighter">
               <CountUp to={h.wbgt} decimals={1} />
             </span>
-            <span className="font-mono text-lg text-muted">°C WBGT</span>
+            <span className="font-mono text-base text-muted sm:text-lg">°C WBGT</span>
           </div>
-        </div>
-        <div className="space-y-3 text-sm">
-          <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-medium transition-colors duration-300" style={{ borderColor: h.band.color, color: h.band.color, background: `color-mix(in srgb, ${h.band.color} 12%, transparent)` }}>
-            <span className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
+          <span className="mt-4 inline-flex h-8 items-center gap-2 rounded-full border border-line2 px-3 text-sm font-medium">
+            <span aria-hidden className="h-2 w-2 rounded-full transition-colors duration-300" style={{ background: h.band.color }} />
             {h.band.label}
           </span>
-          <p className="text-muted">
-            Work {Math.round(h.fraction * 100)}% / rest {Math.round((1 - h.fraction) * 100)}% · drink <CountUp instant to={h.waterMl} /> ml/h
-          </p>
+        </div>
+        <div className="w-full min-w-60 max-w-sm flex-1 sm:flex-none">
+          <div className="flex items-baseline justify-between font-mono text-sm">
+            <span>Work {Math.round(h.fraction * 100)}%</span>
+            <span className="text-muted">rest {Math.round((1 - h.fraction) * 100)}%</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line2">
+            <motion.div
+              className="h-full w-full origin-left rounded-full"
+              style={{ background: h.band.color }}
+              initial={false}
+              animate={{ scaleX: Math.max(h.fraction, 0.001) }}
+              transition={{ duration: 0.45, ease: cardEase }}
+            />
+          </div>
+          <p className="mt-3 font-mono text-sm text-muted">Drink <span className="text-foreground"><CountUp instant to={h.waterMl} /></span> ml/h</p>
         </div>
       </div>
-      <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
+      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
         {stats.map(([k, v, u]) => (
-          <div key={k} className="bg-card px-4 py-3">
+          <div key={k} className="bg-background px-4 py-3 sm:py-4">
             <dt className="eyebrow">{k}</dt>
-            <dd className="mt-1 font-mono text-lg"><CountUp instant to={v} suffix={u} /></dd>
+            <dd className="mt-1 font-mono text-xl tracking-tight"><CountUp instant to={v} suffix={u} /></dd>
           </div>
         ))}
       </dl>
-    </Card>
+    </Section>
   );
 }
 
@@ -351,11 +360,10 @@ function Optimizer({ result, required }: { result: R; required: number }) {
     ["Heat dose reduced", cmp.doseReductionPct, 0, "%"],
   ];
   return (
-    <Card id="optimizer" className="p-5">
-      <p className="eyebrow">Shift optimizer</p>
-      <div className="mt-3">
+    <Section n="03" id="optimizer" title="Shift optimizer">
+      <div>
         {cmp.opt.idxs.length === 0 ? (
-          <p className="text-lg font-medium">No safe hours in the next 24 h. Postpone outdoor work.</p>
+          <p className="flex items-start gap-3 text-lg font-medium sm:text-xl"><span aria-hidden className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-extreme" />No safe hours in the next 24 h. Postpone outdoor work.</p>
         ) : (
           <>
             <ul className="flex flex-wrap gap-2">
@@ -371,7 +379,7 @@ function Optimizer({ result, required }: { result: R; required: number }) {
                       exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.12 } }}
                       transition={pop}
                       data-testid="shift-block"
-                      className="rounded-lg border border-foreground bg-foreground/[0.04] px-3 py-1.5 font-mono text-lg"
+                      className="rounded-lg bg-inverse px-3.5 py-2 font-mono text-xl tracking-tight text-inverse-fg sm:px-4 sm:text-2xl"
                     >
                       {l}
                     </motion.li>
@@ -379,7 +387,7 @@ function Optimizer({ result, required }: { result: R; required: number }) {
                 })}
               </AnimatePresence>
             </ul>
-            <p className="mt-3 text-pretty text-sm text-muted">
+            <p className="mt-4 max-w-prose text-pretty text-sm text-muted">
               {cmp.opt.shortfall
                 ? `Heat caps the next 24 h at ${cmp.opt.productive.toFixed(1)} productive hours, short of your ${required}. This is the best available plan.`
                 : `Delivers ${cmp.opt.productive.toFixed(1)} productive hours in ${cmp.opt.clockHours} clock hours, using the coolest hours of the next 24 h.`}
@@ -388,100 +396,112 @@ function Optimizer({ result, required }: { result: R; required: number }) {
         )}
       </div>
 
-      <div className="mt-6 grid gap-8 md:grid-cols-2">
-        <div className="space-y-5">
-          <DayTrack label="HeatShift recommended" hours={hours} shift={cmp.opt} />
-          <DayTrack label={`Naive 09:00–17:00 (${baseDay})`} hours={hours} shift={cmp.base} />
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="eyebrow text-left">
-                <th className="pb-2 font-normal">Metric</th>
-                <th className="pb-2 text-right font-normal">HeatShift</th>
-                <th className="pb-2 text-right font-normal">9–5</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([k, a, b, d, u]) => (
-                <tr key={k} className="border-t border-line">
-                  <td className="py-2 text-muted">{k}</td>
-                  <td className="py-2 text-right font-mono"><CountUp instant to={a} decimals={d} suffix={u} /></td>
-                  <td className="py-2 text-right font-mono text-muted"><CountUp instant to={b} decimals={d} suffix={u} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <dl className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
+      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3">
         {kpis.map(([k, v, d, u]) => (
-          <div key={k} className="bg-card p-4">
+          <div key={k} className="bg-background p-4 last:col-span-2 sm:p-5 md:last:col-span-1">
             <dt className="eyebrow">{k}</dt>
-            <dd className="mt-1 font-mono text-3xl tracking-tight"><CountUp instant to={v} decimals={d} suffix={u} /></dd>
+            <dd className="mt-2 font-mono text-4xl font-medium tracking-tighter sm:text-5xl"><CountUp instant to={v} decimals={d} suffix={u} /></dd>
           </div>
         ))}
       </dl>
       <p className="mt-2 text-xs text-muted">Heat dose = sum of (WBGT − 25 °C), floored at 0, over each scheduled hour.</p>
-    </Card>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2 md:gap-8">
+        <DayTrack label="HeatShift recommended" hours={hours} shift={cmp.opt} />
+        <DayTrack label={`Naive 09:00–17:00 (${baseDay})`} hours={hours} shift={cmp.base} muted />
+      </div>
+
+      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-5">
+        {rows.map(([k, a, b, d, u]) => (
+          <div key={k} className="bg-background p-4 last:col-span-2 md:last:col-span-1">
+            <dt className="eyebrow">{k}</dt>
+            <dd className="mt-1.5 font-mono text-2xl tracking-tight"><CountUp instant to={a} decimals={d} suffix={u} /></dd>
+            <dd className="mt-0.5 font-mono text-xs text-muted">9–5: <CountUp instant to={b} decimals={d} suffix={u} /></dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
   );
 }
 
 function Schedule({ result }: { result: R }) {
   const { cmp, hours, nowIdx } = result;
   const today = hours[nowIdx].date;
+  const rows = cmp.opt.idxs.map((i) => hours[i]);
+  const time = (h: HourRisk) => `${h.date === today ? "" : "Tmrw "}${p2(h.hour)}:00`;
   return (
-    <Card id="schedule" className="p-5">
-      <p className="eyebrow mb-4">Recommended schedule, hour by hour</p>
-      {cmp.opt.idxs.length === 0 ? (
-        <p className="text-sm text-muted">No hours qualify.</p>
+    <Section n="04" id="schedule" title="Recommended schedule, hour by hour">
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">No hours to schedule. Try a lighter workload or check back after the heat passes.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+        <>
+          {/* desktop: table */}
+          <table className="hidden w-full text-sm md:table">
             <thead>
               <tr className="eyebrow text-left">
                 {["Time", "Temp", "RH", "WBGT", "Risk", "Work / rest per hour", "Water"].map((c) => (
-                  <th key={c} className="pb-2 pr-3 font-normal">{c}</th>
+                  <th key={c} className="pb-3 pr-3 font-normal">{c}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {cmp.opt.idxs.map((i, k) => {
-                const h = hours[i];
-                return (
-                  <motion.tr
-                    key={i}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: Math.min(k * 0.02, 0.3), ease: cardEase }}
-                    className="border-t border-line transition-colors hover:bg-foreground/[0.03]"
-                  >
-                    <td className="py-2 pr-3 font-mono">{h.date === today ? "" : "Tmrw "}{p2(h.hour)}:00</td>
-                    <td className="py-2 pr-3 font-mono">{h.t.toFixed(0)}°C</td>
-                    <td className="py-2 pr-3 font-mono">{h.rh.toFixed(0)}%</td>
-                    <td className="py-2 pr-3 font-mono">{h.wbgt.toFixed(1)}</td>
-                    <td className="py-2 pr-3">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
-                        {h.band.label}
-                      </span>
-                    </td>
-                    <td className="py-2 pr-3 font-mono">{Math.round(h.fraction * 60)} / {Math.round((1 - h.fraction) * 60)} min</td>
-                    <td className="py-2 font-mono">{h.waterMl} ml</td>
-                  </motion.tr>
-                );
-              })}
+              {rows.map((h, k) => (
+                <motion.tr
+                  key={h.i}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: Math.min(k * 0.02, 0.3), ease: cardEase }}
+                  className="border-t border-line transition-colors hover:bg-foreground/[0.03]"
+                >
+                  <td className="py-2.5 pr-3 font-mono">{time(h)}</td>
+                  <td className="py-2.5 pr-3 font-mono">{h.t.toFixed(0)}°C</td>
+                  <td className="py-2.5 pr-3 font-mono">{h.rh.toFixed(0)}%</td>
+                  <td className="py-2.5 pr-3 font-mono">{h.wbgt.toFixed(1)}</td>
+                  <td className="py-2.5 pr-3">
+                    <span className="inline-flex items-center gap-2">
+                      <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
+                      {h.band.label}
+                    </span>
+                  </td>
+                  <td className="py-2.5 pr-3 font-mono">{Math.round(h.fraction * 60)} / {Math.round((1 - h.fraction) * 60)} min</td>
+                  <td className="py-2.5 font-mono">{h.waterMl} ml</td>
+                </motion.tr>
+              ))}
             </tbody>
           </table>
-        </div>
+          {/* mobile: stacked rows */}
+          <ul className="md:hidden">
+            {rows.map((h, k) => (
+              <motion.li
+                key={h.i}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: Math.min(k * 0.02, 0.3), ease: cardEase }}
+                className="border-t border-line py-3.5"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-mono text-base">{time(h)}</span>
+                  <span className="inline-flex items-center gap-2 text-sm">
+                    <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
+                    {h.band.label}
+                    <span className="font-mono text-base font-medium">{h.wbgt.toFixed(1)}</span>
+                  </span>
+                </div>
+                <div className="mt-1 flex justify-between gap-3 font-mono text-xs text-muted">
+                  <span>{h.t.toFixed(0)}°C · RH {h.rh.toFixed(0)}%</span>
+                  <span>{Math.round(h.fraction * 60)}/{Math.round((1 - h.fraction) * 60)} min · {h.waterMl} ml</span>
+                </div>
+              </motion.li>
+            ))}
+          </ul>
+        </>
       )}
-    </Card>
+    </Section>
   );
 }
 
 function Segmented({
-  value, onChange, options, testPrefix, labelledBy, ariaLabel,
+  value, onChange, options, testPrefix, labelledBy, ariaLabel, className = "",
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -489,9 +509,10 @@ function Segmented({
   testPrefix: string;
   labelledBy: string;
   ariaLabel?: string;
+  className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy || undefined} aria-label={ariaLabel} className="flex rounded-lg border border-line2 bg-surface p-0.5"
+    <div role="radiogroup" aria-labelledby={labelledBy || undefined} aria-label={ariaLabel} className={`flex w-full gap-1 rounded-xl border border-line2 bg-surface p-1 ${className}`}
       onKeyDown={(e) => {
         const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
         if (!d) return;
@@ -514,9 +535,9 @@ function Segmented({
             tabIndex={on ? 0 : -1}
             data-testid={testPrefix + v}
             onClick={() => onChange(v)}
-            className={`press relative flex-1 rounded-md px-2 py-1.5 text-sm transition-colors duration-200 ${on ? "text-inverse-fg" : "text-muted hover:text-foreground"}`}
+            className={`press relative min-h-10 min-w-0 flex-1 rounded-lg px-2 text-sm font-medium transition-colors duration-200 ${on ? "text-inverse-fg" : "text-muted hover:text-foreground"}`}
           >
-            {on && <motion.span layoutId={`seg-${testPrefix}`} className="absolute inset-0 rounded-md bg-inverse" transition={pop} />}
+            {on && <motion.span layoutId={`seg-${testPrefix}`} className="absolute inset-0 rounded-lg bg-inverse" transition={pop} />}
             <span className="relative">{l}</span>
           </button>
         );
@@ -527,10 +548,20 @@ function Segmented({
 
 function Skeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading forecast">
-      <div className="skeleton h-40" />
-      <div className="skeleton h-72" />
-      <div className="skeleton h-64" />
+    <div className="space-y-10 sm:space-y-14" aria-busy="true" aria-label="Loading forecast">
+      <div className="border-t border-line pt-6">
+        <div className="skeleton h-3 w-32" />
+        <div className="skeleton mt-6 h-24 w-56 sm:h-32" />
+        <div className="skeleton mt-8 h-24 w-full" />
+      </div>
+      <div className="border-t border-line pt-6">
+        <div className="skeleton h-3 w-40" />
+        <div className="skeleton mt-6 h-56 w-full" />
+      </div>
+      <div className="border-t border-line pt-6">
+        <div className="skeleton h-3 w-28" />
+        <div className="skeleton mt-6 h-32 w-full" />
+      </div>
     </div>
   );
 }

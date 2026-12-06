@@ -1,5 +1,5 @@
 "use client";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 export function Reveal({
   children,
@@ -12,11 +12,12 @@ export function Reveal({
   delay?: number;
   as?: "div" | "section";
 }) {
+  const reduce = useReducedMotion();
   const M = as === "section" ? motion.section : motion.div;
   return (
     <M
       className={className}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: reduce ? 0 : 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.4, delay }}

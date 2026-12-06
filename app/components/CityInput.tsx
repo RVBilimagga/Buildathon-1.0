@@ -52,6 +52,9 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
         aria-autocomplete="list"
         aria-activedescendant={open && opts[active] ? `city-opt-${active}` : undefined}
         autoComplete="off"
+        autoCapitalize="words"
+        spellCheck={false}
+        enterKeyHint="search"
         placeholder="Search a city"
         value={q}
         onChange={(e) => {
@@ -70,7 +73,7 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
           else if (e.key === "Enter" && open && opts[active]) { e.preventDefault(); pick(opts[active]); }
           else if (e.key === "Escape") setOpen(false);
         }}
-        className="w-full rounded-lg border border-line2 bg-surface px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted focus-visible:border-foreground focus-visible:shadow-[0_0_0_3px_var(--line)]"
+        className="h-12 w-full rounded-lg border border-line2 bg-surface px-3 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted focus-visible:border-foreground focus-visible:shadow-[0_0_0_3px_var(--line2)] sm:h-11 sm:text-sm"
       />
       <AnimatePresence>
         {open && (
@@ -82,11 +85,11 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
             transition={{ duration: 0.18 }}
             style={{ transformOrigin: "top", boxShadow: "var(--elev)" }}
-            className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-lg border border-line2 bg-card p-1"
+            className="absolute inset-x-0 z-20 mt-1.5 max-h-[min(50vh,320px)] overflow-y-auto overscroll-contain rounded-lg border border-line2 bg-card p-1"
           >
-            {busy && <li className="px-3 py-2 text-sm text-muted">Searching…</li>}
-            {err && <li className="px-3 py-2 text-sm text-muted">Search unavailable. Check your connection.</li>}
-            {!busy && !err && opts.length === 0 && <li className="px-3 py-2 text-sm text-muted">No matches</li>}
+            {busy && <li className="flex min-h-10 items-center px-3 text-sm text-muted">Searching…</li>}
+            {err && <li className="flex min-h-10 items-center px-3 text-sm text-muted">Search unavailable. Check your connection.</li>}
+            {!busy && !err && opts.length === 0 && <li className="flex min-h-10 items-center px-3 text-sm text-muted">No matches</li>}
             {opts.map((c, k) => (
               <li
                 key={`${c.lat},${c.lon}`}
@@ -96,10 +99,10 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
                 data-testid="city-option"
                 onMouseDown={(e) => { e.preventDefault(); pick(c); }}
                 onMouseEnter={() => setActive(k)}
-                className={`cursor-pointer rounded-md px-3 py-2 text-sm transition-colors duration-100 ${k === active ? "bg-foreground/[0.07]" : ""}`}
+                className={`flex min-h-11 cursor-pointer items-center rounded-md px-3 py-2 text-sm leading-snug transition-colors duration-100 ${k === active ? "bg-foreground/[0.08]" : ""}`}
               >
-                {c.name}
-                <span className="text-muted">{[c.admin, c.country].filter(Boolean).length ? ", " + [c.admin, c.country].filter(Boolean).join(", ") : ""}</span>
+                <span>{c.name}
+                <span className="text-muted">{[c.admin, c.country].filter(Boolean).length ? ", " + [c.admin, c.country].filter(Boolean).join(", ") : ""}</span></span>
               </li>
             ))}
           </motion.ul>
