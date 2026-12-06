@@ -55,3 +55,9 @@ Outdoor workers in India keep fixed 9-to-5 shifts through the hottest hours, and
 ```
 No login needed. The live forecast uses Open-Meteo, which needs no API key. The deadline falls in December, when most Indian cities are cool, so use the "Heatwave day (May 2024 replay)" scenario, or open /plan?scenario=heatwave, to see the optimizer under summer-like conditions. The replay is synthesized plausible data, not a recorded dataset. The heat model is an approximation, not a medical device. The narration voice was generated with ElevenLabs.
 ```
+
+## Team
+
+```
+Bilimagga — Rishith Venu Bilimagga (solo)
+```

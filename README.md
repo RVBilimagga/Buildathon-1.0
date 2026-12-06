@@ -116,6 +116,10 @@ docs/    README banners, risk-scale legends, screenshots
 - Contractor dashboard across multiple sites.
 - More Indian languages for worker alerts.
 
+## Team
+
+**Bilimagga** — Rishith Venu Bilimagga (solo). Buildathon 1.0, Round 1.
+
 ## Credits
 
 Weather data from [Open-Meteo](https://open-meteo.com). Narration voiced with ElevenLabs. Built with [Claude Code](https://claude.com/claude-code).

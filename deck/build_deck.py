@@ -1,4 +1,4 @@
-"""Build HeatShift_Buildathon.pptx (re-runnable). pip install python-pptx
+"""Build HeatShift_Bilimagga.pptx (re-runnable). pip install python-pptx
 Screenshots: deck/shots/{landing,plan,optimizer}.png (16:9). Missing -> labeled placeholder."""
 import os
 from pptx import Presentation
@@ -9,7 +9,7 @@ from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHOTS = os.path.join(HERE, "shots")
-OUT = os.path.join(HERE, "HeatShift_Buildathon.pptx")
+OUT = os.path.join(HERE, "HeatShift_Bilimagga.pptx")
 
 BG, WHITE, GRAY, DIM, LINE = "000000", "FFFFFF", "A1A1A1", "6B6B6B", "2E2E2E"
 GREEN, YELLOW, ORANGE, RED, PURPLE = "22C55E", "EAB308", "F97316", "EF4444", "A855F7"
@@ -243,11 +243,11 @@ for i, (h, c, items) in enumerate(colsd):
 
 # ---- 10 Team
 s = slide(10, "Team", "Team")
-t(s, 0.6, 1.9, 12, 0.9, "[Team name]", 54, WHITE, SEMI)
-for i in range(3):
-    y = 3.2 + i * 0.7
-    rect(s, 0.6, y + 0.55, 6.0, 0.01, LINE)
-    t(s, 0.6, y, 6.0, 0.5, "[Your name] — [role]", 20, GRAY)
+t(s, 0.6, 1.9, 12, 0.9, "Bilimagga", 54, WHITE, SEMI)
+y = 3.2
+rect(s, 0.6, y + 0.55, 6.0, 0.01, LINE)
+t(s, 0.6, y, 6.0, 0.5, "Rishith Venu Bilimagga", 20, WHITE)
+mono(s, 0.6, y + 0.75, 6.0, "Solo builder: product, model, design, engineering", 12, DIM)
 links = [("Live app", "heatshift-pearl.vercel.app"), ("GitHub", "github.com/RVBilimagga/Buildathon-1.0"), ("Demo video", "[link]")]
 for i, (l, url) in enumerate(links):
     y = 3.2 + i * 0.7
