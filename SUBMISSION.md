@@ -11,7 +11,7 @@ Climate & sustainability · HeatShift — heat-safe shift planner for outdoor wo
 ## PPT link
 
 ```
-<!-- PPT_LINK -->
+https://docs.google.com/presentation/d/1ptXQeAGqjFCVQdmkrvciZ-y8gcc6iDgP/edit?usp=sharing
 ```
 
 ## GitHub link
@@ -53,7 +53,7 @@ Outdoor workers in India keep fixed 9-to-5 shifts through the hottest hours, and
 ## Notes for judges
 
 ```
-No login needed. The live forecast uses Open-Meteo, which needs no API key. The deadline falls in December, when most Indian cities are cool, so use the "Heatwave day (May 2024 replay)" scenario, or open /plan?scenario=heatwave, to see the optimizer under summer-like conditions. The replay is synthesized plausible data, not a recorded dataset. The heat model is an approximation, not a medical device. The narration voice was generated with ElevenLabs.
+No login needed. The live forecast uses Open-Meteo, which needs no API key. The deadline falls in December, when most Indian cities are cool, so use the "Heatwave replay" scenario, or open /plan?scenario=heatwave, to see the optimizer under summer-like conditions. The replay is synthesized plausible data, not a recorded dataset. The heat model is an approximation, not a medical device. The narration voice was generated with ElevenLabs.
 ```
 
 ## Team

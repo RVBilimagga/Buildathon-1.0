@@ -2,7 +2,7 @@
 
 HeatShift turns a free hourly weather forecast into a heat-safe shift plan for outdoor workers, in seconds and with no login.
 
-[Live demo](https://heatshift-pearl.vercel.app) <!-- LIVE_URL --> · [Demo video](https://drive.google.com/file/d/1c0UhcPNkhxOxeycXdbsgzX-rmtyJP7G_/view) <!-- DEMO_VIDEO_URL --> · [Pitch deck](#) <!-- DECK_URL -->
+[Live demo](https://heatshift-pearl.vercel.app) <!-- LIVE_URL --> · [Demo video](https://drive.google.com/file/d/1c0UhcPNkhxOxeycXdbsgzX-rmtyJP7G_/view) <!-- DEMO_VIDEO_URL --> · [Pitch deck](https://docs.google.com/presentation/d/1ptXQeAGqjFCVQdmkrvciZ-y8gcc6iDgP/edit?usp=sharing) <!-- DECK_URL -->
 
 ---
 
