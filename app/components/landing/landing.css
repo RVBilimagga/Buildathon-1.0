@@ -29,3 +29,12 @@
   .lp-step[data-on="false"] > * { transform: none; }
   .lp-link-arrow { transition: none; }
 }
+
+/* hero / closing panels: CSS fallback sits under the WebGL canvas; scrim keeps text above 4.5:1 */
+.lp-hero { background: radial-gradient(120% 90% at 85% 10%, #b45309 0%, transparent 60%), radial-gradient(90% 90% at 10% 100%, #5b2a9c 0%, transparent 65%), #2a0f12; }
+:root.light .lp-hero { background: radial-gradient(120% 90% at 85% 10%, #fdba74 0%, transparent 60%), radial-gradient(90% 90% at 10% 100%, #d9c8f7 0%, transparent 65%), #fde6d3; }
+.lp-scrim { background: linear-gradient(180deg, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.42)); }
+:root.light .lp-scrim { background: linear-gradient(180deg, rgb(250 250 250 / 0.5), rgb(250 250 250 / 0.62)); }
+.lp-gradient { animation: lp-fade 900ms var(--ease-out) both; }
+@keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lp-gradient { animation: none; } }

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { ThinkingOrb } from "thinking-orbs";
+import { Input } from "@/components/ui/input";
 
 export interface City { name: string; admin?: string; country?: string; lat: number; lon: number }
 const label = (c: City) => [c.name, c.admin, c.country].filter(Boolean).join(", ");
@@ -44,7 +46,7 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
 
   return (
     <div className="relative">
-      <input
+      <Input
         id="city-input"
         role="combobox"
         aria-expanded={open}
@@ -73,8 +75,22 @@ export function CityInput({ value, onPick }: { value: City; onPick: (c: City) =>
           else if (e.key === "Enter" && open && opts[active]) { e.preventDefault(); pick(opts[active]); }
           else if (e.key === "Escape") setOpen(false);
         }}
-        className="h-12 w-full rounded-lg border border-line2 bg-surface px-3 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted focus-visible:border-foreground focus-visible:shadow-[0_0_0_3px_var(--line2)] sm:h-11 sm:text-sm"
+        className="h-12 bg-surface px-3 pr-10 text-base sm:h-11 sm:text-sm dark:bg-surface"
       />
+      <AnimatePresence>
+        {busy && (
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute right-3 top-1/2 -mt-2.5 flex size-5 items-center justify-center"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            transition={{ duration: 0.15 }}
+          >
+            <ThinkingOrb state="searching" size={20} aria-label="Searching cities" />
+          </motion.span>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {open && (
           <motion.ul

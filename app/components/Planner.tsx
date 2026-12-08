@@ -1,10 +1,22 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { ThinkingOrb } from "thinking-orbs";
 import { assess, compare, nowIndex, type Comparison, type HourRisk, type Workload, type Wx } from "@/lib/heat";
 import { HEATWAVE, HEATWAVE_CITY, HEATWAVE_NOW_HOUR } from "@/lib/scenario";
 import { alertText, blockLabel, type Lang } from "@/lib/alert";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Timeline, Legend } from "./Timeline";
 import { CountUp } from "./CountUp";
 import { DayTrack } from "./DayTrack";
@@ -38,10 +50,25 @@ async function fetchForecast(c: City, signal: AbortSignal): Promise<Data> {
 const HEATWAVE_DATA: Data = { wx: HEATWAVE, nowIdx: HEATWAVE_NOW_HOUR };
 const cardEase = [0.23, 1, 0.32, 1] as const;
 const pop = { type: "spring", duration: 0.4, bounce: 0.15 } as const;
+const OPTIMIZE_MS = 600;
+const cardCls = "relative overflow-visible border border-line bg-card ring-0 [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(6)]";
+const DOSE_TIP = "Sum of (WBGT − 25 °C), floored at 0, over each scheduled hour. Lower means less heat strain.";
 
-/** Numbered editorial section: hairline rule, mono label, content. Rises in once on mount. */
-function Section({ n, title, note, aside, children, id, className = "", delay = 0, style }: {
-  n: string; title: string; note?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; id?: string; className?: string; delay?: number; style?: React.CSSProperties;
+/** Dotted-underline term with an explanatory tooltip. */
+function Term({ children, tip }: { children: React.ReactNode; tip: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger className="cursor-help rounded-sm [text-transform:inherit] [letter-spacing:inherit] underline decoration-dotted decoration-muted/70 underline-offset-4 transition-colors hover:text-foreground">
+        {children}
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64 text-pretty py-2 leading-snug normal-case tracking-normal">{tip}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** One planner section: a bordered card with a numbered header. Rises in once on mount. */
+function Section({ n, title, note, aside, corner, children, id, className = "", delay = 0, style }: {
+  n: string; title: string; note?: React.ReactNode; aside?: React.ReactNode; corner?: React.ReactNode; children: React.ReactNode; id?: string; className?: string; delay?: number; style?: React.CSSProperties;
 }) {
   return (
     <motion.section
@@ -51,16 +78,22 @@ function Section({ n, title, note, aside, children, id, className = "", delay = 
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: cardEase, delay }}
       style={style}
-      className={`border-t border-line pt-5 sm:pt-6 ${className}`}
+      className={className}
     >
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-6">
-        <div className="min-w-0">
-          <h2 className="eyebrow flex items-center gap-2"><span className="text-foreground">{n}</span><span aria-hidden className="h-px w-4 bg-line2" />{title}</h2>
-          {note && <p className="mt-2 max-w-prose text-pretty text-sm text-muted">{note}</p>}
-        </div>
-        {aside}
-      </header>
-      {children}
+      <Card className={cardCls}>
+        <CardHeader className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <CardTitle role="heading" aria-level={2} className="flex items-baseline gap-2.5 text-base font-semibold tracking-tight">
+              <span className="font-mono text-xs font-normal text-muted">{n}</span>
+              {title}
+            </CardTitle>
+            {note && <CardDescription className="mt-1.5 max-w-prose text-pretty text-muted">{note}</CardDescription>}
+          </div>
+          {aside}
+        </CardHeader>
+        {corner}
+        <CardContent>{children}</CardContent>
+      </Card>
     </motion.section>
   );
 }
@@ -76,6 +109,16 @@ export function Planner() {
   const [tries, setTries] = useState(0);
   const [lang, setLang] = useState<Lang>("en");
   const [copied, setCopied] = useState(false);
+
+  // brief "Optimizing shift…" status after an input changes; the result itself is never withheld
+  const [optimizing, setOptimizing] = useState(false);
+  const optTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settle = useCallback(() => {
+    clearTimeout(optTimer.current);
+    setOptimizing(true);
+    optTimer.current = setTimeout(() => setOptimizing(false), OPTIMIZE_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(optTimer.current), []);
 
   const key = `${city.lat},${city.lon},${tries}`;
   useEffect(() => {
@@ -100,6 +143,7 @@ export function Planner() {
 
   const pickScenario = (s: Scenario) => {
     setScenario(s);
+    settle();
     window.history.replaceState(null, "", s === "heatwave" ? "/plan?scenario=heatwave" : "/plan");
   };
 
@@ -122,174 +166,197 @@ export function Planner() {
   }, [text]);
 
   return (
-    <div>
-      <motion.div className="mb-8 sm:mb-12" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: cardEase }}>
-        <p className="eyebrow mb-3">Shift planner</p>
-        <h1 className="text-balance text-[clamp(2.25rem,9vw,4.5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">Plan a heat-safe shift</h1>
-        <p className="mt-4 max-w-xl text-pretty text-base text-muted sm:text-lg">Hourly WBGT risk, a split-shift plan and a worker alert, straight from the forecast.</p>
-      </motion.div>
+    <TooltipProvider delay={150}>
+      <div>
+        <motion.div className="mb-8 sm:mb-10" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: cardEase }}>
+          <p className="eyebrow mb-3">Shift planner</p>
+          <h1 className="text-balance text-[clamp(2rem,8vw,3.5rem)] font-semibold leading-none tracking-[-0.04em]">Plan a heat-safe shift</h1>
+          <p className="mt-4 max-w-xl text-pretty text-base text-muted sm:text-lg">Hourly WBGT risk, a split-shift plan and a worker alert, straight from the forecast.</p>
+        </motion.div>
 
-      {/* Controls */}
-      <Section n="00" title="Controls" className="relative z-20" delay={0.05}>
-        <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <label htmlFor="city-input" className="eyebrow mb-2 block">Site location</label>
-            <CityInput
-              value={city}
-              onPick={(c) => {
-                setCity(c);
-                if (scenario !== "live") pickScenario("live");
-              }}
-            />
-          </div>
-          <div className="lg:col-span-4">
-            <span id="workload-label" className="eyebrow mb-2 block">Workload</span>
-            <Segmented
-              labelledBy="workload-label"
-              value={workload}
-              onChange={(v) => setWorkload(v as Workload)}
-              options={[["light", "Light"], ["moderate", "Moderate"], ["heavy", "Heavy"]]}
-              testPrefix="workload-"
-            />
-          </div>
-          <div className="md:col-span-2 lg:col-span-4">
-            <label htmlFor="hours-slider" className="eyebrow flex items-baseline justify-between">
-              <span>Required work hours</span>
-              <span className="font-mono text-lg normal-case tracking-normal text-foreground">{required} h</span>
-            </label>
-            <input id="hours-slider" type="range" min={4} max={10} step={1} value={required} style={{ "--p": `${((required - 4) / 6) * 100}%` } as React.CSSProperties} onChange={(e) => setRequired(+e.target.value)} />
-            <div aria-hidden className="-mt-1.5 flex justify-between px-3 font-mono text-[11px] leading-4 text-muted">
-              {[4, 5, 6, 7, 8, 9, 10].map((n) => <span key={n} className={`w-3 text-center ${n === required ? "text-foreground" : ""}`}>{n}</span>)}
-            </div>
-          </div>
-          <div className="flex min-h-11 items-center justify-between gap-4 lg:col-span-4">
-            <div>
-              <span id="acc-label" className="eyebrow block">Acclimatized crew</span>
-              <span className="mt-0.5 block text-sm text-muted">Off adds a 2.5 °C safety margin</span>
-            </div>
-            <button
-              id="acclimatized-toggle"
-              data-testid="acclimatized-toggle"
-              role="switch"
-              aria-checked={acclim}
-              aria-labelledby="acc-label"
-              onClick={() => setAcclim((a) => !a)}
-              className={`press relative h-8 w-14 shrink-0 rounded-full border transition-colors duration-200 before:absolute before:-inset-1.5 before:content-[''] ${acclim ? "border-inverse bg-inverse" : "border-line2 bg-surface"}`}
-            >
-              <motion.span
-                initial={false}
-                animate={{ x: acclim ? 24 : 0 }}
-                transition={pop}
-                className={`absolute left-1 top-1 h-6 w-6 rounded-full transition-colors duration-200 ${acclim ? "bg-inverse-fg" : "bg-muted"}`}
+        {/* Controls */}
+        <Section n="00" title="Controls" className="relative z-20" delay={0.05}>
+          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <label htmlFor="city-input" className="eyebrow mb-2 block">Site location</label>
+              <CityInput
+                value={city}
+                onPick={(c) => {
+                  setCity(c);
+                  if (scenario !== "live") pickScenario("live");
+                }}
               />
-            </button>
-          </div>
-          <div className="lg:col-span-8">
-            <span id="scenario-label" className="eyebrow mb-2 block">Scenario</span>
-            <Segmented
-              labelledBy="scenario-label"
-              value={scenario}
-              onChange={(v) => pickScenario(v as Scenario)}
-              options={[["live", "Live forecast"], ["heatwave", "Heatwave replay"]]}
-              testPrefix="scenario-"
-              className="sm:max-w-md"
-            />
-            <AnimatePresence initial={false}>
-              {scenario === "heatwave" && (
-                <motion.p
-                  key="hw"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                  className="mt-3 max-w-prose text-pretty text-sm text-muted"
-                >
-                  Bundled 48 h replay of a Nagpur heatwave day, May 2024 (synthetic, 30 to 46 °C). The city search is paused.
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </Section>
-
-      <div className="mt-10 sm:mt-14" aria-live="polite">
-        {load.s === "loading" && <Skeleton />}
-        {load.s === "error" && (
-          <div role="alert" className="rounded-xl border border-line p-5 sm:p-6">
-            <p className="flex items-center gap-2 font-medium"><span aria-hidden className="h-2 w-2 rounded-full bg-extreme" />Could not load the forecast</p>
-            <p className="mt-2 max-w-prose text-sm text-muted">{load.msg}. Check your connection and try again, or explore the bundled heatwave replay without a network.</p>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <button onClick={() => setTries((t) => t + 1)} className="press btn-primary h-11 rounded-lg px-5 text-sm font-medium">Retry</button>
-              <button onClick={() => pickScenario("heatwave")} className="press h-11 rounded-lg border border-line2 px-5 text-sm hover:border-foreground">Open heatwave replay</button>
             </div>
+            <div className="lg:col-span-4">
+              <span id="workload-label" className="eyebrow mb-2 block">Workload</span>
+              <Segmented
+                labelledBy="workload-label"
+                value={workload}
+                onChange={(v) => { setWorkload(v as Workload); settle(); }}
+                options={[["light", "Light"], ["moderate", "Moderate"], ["heavy", "Heavy"]]}
+                testPrefix="workload-"
+              />
+            </div>
+            <div className="md:col-span-2 lg:col-span-4">
+              <div className="mb-0.5 flex items-baseline justify-between">
+                <span id="hours-label" className="eyebrow">Required work hours</span>
+                <span className="font-mono text-base font-medium tabular-nums">{required} h</span>
+              </div>
+              <Slider
+                id="hours-slider"
+                min={4}
+                max={10}
+                step={1}
+                value={required}
+                thumbLabel="Required work hours"
+                onValueChange={(v) => { setRequired(Array.isArray(v) ? v[0] : v); settle(); }}
+              />
+              <div aria-hidden className="-mt-1.5 flex justify-between font-mono text-[11px] leading-4 text-muted">
+                {[4, 5, 6, 7, 8, 9, 10].map((n) => <span key={n} className={cn("w-6 text-center transition-colors duration-150", n === required && "text-foreground")}>{n}</span>)}
+              </div>
+            </div>
+
+            <Separator className="md:col-span-2 lg:col-span-12" />
+
+            <div className="flex min-h-11 items-center justify-between gap-4 lg:col-span-4">
+              <div>
+                <label htmlFor="acclimatized-toggle" id="acc-label" className="eyebrow block cursor-pointer">Acclimatized crew</label>
+                <span className="mt-1 block text-sm text-muted">Off adds a 2.5 °C safety margin</span>
+              </div>
+              <Switch
+                nativeButton
+                render={<button type="button" />}
+                id="acclimatized-toggle"
+                data-testid="acclimatized-toggle"
+                aria-labelledby="acc-label"
+                checked={acclim}
+                onCheckedChange={(v) => { setAcclim(v); settle(); }}
+              />
+            </div>
+            <div className="lg:col-span-8">
+              <span id="scenario-label" className="eyebrow mb-2 block">Scenario</span>
+              <Segmented
+                labelledBy="scenario-label"
+                value={scenario}
+                onChange={(v) => pickScenario(v as Scenario)}
+                options={[["live", "Live forecast"], ["heatwave", "Heatwave replay"]]}
+                testPrefix="scenario-"
+                className="sm:max-w-md"
+              />
+              <AnimatePresence initial={false}>
+                {scenario === "heatwave" && (
+                  <motion.p
+                    key="hw"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                    className="mt-3 max-w-prose text-pretty text-sm text-muted"
+                  >
+                    Bundled 48 h replay of a Nagpur heatwave day, May 2024 (synthetic, 30 to 46 °C). The city search is paused.
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </Section>
+
+        <div className="mt-4 sm:mt-6" aria-live="polite">
+          {load.s === "loading" && <LoadingForecast />}
+          {load.s === "error" && (
+            <Card role="alert" className={cardCls}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base font-semibold"><span aria-hidden className="h-2 w-2 rounded-full bg-extreme" />Could not load the forecast</CardTitle>
+                <CardDescription className="max-w-prose text-pretty text-muted">{load.msg}. Check your connection and try again, or explore the bundled heatwave replay without a network.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 sm:flex-row">
+                <Button onClick={() => setTries((t) => t + 1)} className="press h-12 px-5 sm:h-11">Retry</Button>
+                <Button variant="outline" onClick={() => pickScenario("heatwave")} className="press h-12 px-5 sm:h-11">Open heatwave replay</Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        {result && (
+          <div className="space-y-4 sm:space-y-6">
+            <Now result={result} cityName={cityName} />
+
+            <Section
+              n="02"
+              id="timeline"
+              title="48 h WBGT timeline"
+              note="Bar height is WBGT in °C. The bar under each hour marks the recommended hours."
+              aside={<Legend />}
+              delay={0.08}
+            >
+              <Timeline eager hours={result.view} nowIdx={result.nowIdx} chosen={new Set(result.cmp.opt.idxs)} />
+              <p className="mt-1 font-mono text-[11px] text-muted md:hidden">Swipe to scroll · tap a bar for detail</p>
+            </Section>
+
+            <Optimizer result={result} required={required} optimizing={optimizing} />
+            <Schedule result={result} />
+
+            <Section
+              n="05"
+              id="alert"
+              title="Worker alert"
+              note="One tap to WhatsApp. Workers need no app."
+              aside={<Segmented ariaLabel="Alert language" value={lang} onChange={(v) => setLang(v as Lang)} options={[["en", "English"], ["hi", "हिन्दी"]]} testPrefix="lang-" className="w-full sm:w-56" />}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.pre
+                  key={lang}
+                  lang={lang}
+                  initial={{ opacity: 0, y: 4, filter: "blur(2px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, filter: "blur(2px)", transition: { duration: 0.1 } }}
+                  transition={{ duration: 0.2 }}
+                  className="whitespace-pre-wrap rounded-lg border border-line bg-surface p-4 font-sans text-[15px] leading-relaxed sm:p-5"
+                >
+                  {text}
+                </motion.pre>
+              </AnimatePresence>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <a
+                  data-testid="share-whatsapp"
+                  href={`https://wa.me/?text=${encodeURIComponent(text)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(buttonVariants(), "press h-12 px-5 sm:h-11")}
+                >
+                  Share on WhatsApp
+                </a>
+                <Button data-testid="copy-alert" variant="outline" onClick={copy} className="press h-12 px-5 sm:h-11 sm:min-w-32">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span key={copied ? "c" : "n"} className="block" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.12 }}>
+                      {copied ? "Copied" : "Copy text"}
+                    </motion.span>
+                  </AnimatePresence>
+                </Button>
+              </div>
+            </Section>
+
+            <p className="max-w-prose pt-2 text-pretty text-xs leading-relaxed text-muted">
+              Approximate model, not a medical device. WBGT is estimated from forecast temperature, humidity, wind and solar radiation using the Stull
+              wet-bulb formula and an empirical globe-temperature approximation; limits follow ACGIH TLVs. Follow your site safety officer and local law.
+              Weather data: Open-Meteo.
+            </p>
           </div>
         )}
       </div>
-
-      {result && (
-        <div className="space-y-10 sm:space-y-14">
-          <Now result={result} cityName={cityName} />
-
-          <Section
-            n="02"
-            id="timeline"
-            title="48 h WBGT timeline"
-            note="Bar height is WBGT in °C. The bar under each hour marks the recommended hours."
-            aside={<Legend />}
-            delay={0.08}
-          >
-            <Timeline eager hours={result.view} nowIdx={result.nowIdx} chosen={new Set(result.cmp.opt.idxs)} />
-            <p className="mt-1 font-mono text-[11px] text-muted md:hidden">Swipe to scroll · tap a bar for detail</p>
-          </Section>
-
-          <Optimizer result={result} required={required} />
-          <Schedule result={result} />
-
-          <Section n="05" id="alert" title="Worker alert" note="One tap to WhatsApp. Workers need no app." aside={<Segmented labelledBy="" ariaLabel="Alert language" value={lang} onChange={(v) => setLang(v as Lang)} options={[["en", "English"], ["hi", "हिन्दी"]]} testPrefix="lang-" className="w-full sm:w-56" />}>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.pre
-                key={lang}
-                lang={lang}
-                initial={{ opacity: 0, y: 4, filter: "blur(2px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, filter: "blur(2px)", transition: { duration: 0.1 } }}
-                transition={{ duration: 0.2 }}
-                className="whitespace-pre-wrap rounded-xl border border-line bg-surface p-4 font-sans text-[15px] leading-relaxed sm:p-5"
-              >
-                {text}
-              </motion.pre>
-            </AnimatePresence>
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <a
-                data-testid="share-whatsapp"
-                href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="press btn-primary inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-medium sm:h-11"
-              >
-                Share on WhatsApp
-              </a>
-              <button data-testid="copy-alert" onClick={copy} className="press inline-flex h-12 items-center justify-center rounded-lg border border-line2 px-5 text-sm hover:border-foreground sm:h-11 sm:min-w-32">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span key={copied ? "c" : "n"} className="block" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.12 }}>
-                    {copied ? "Copied" : "Copy text"}
-                  </motion.span>
-                </AnimatePresence>
-              </button>
-            </div>
-          </Section>
-
-          <p className="max-w-prose border-t border-line pt-5 text-pretty text-xs leading-relaxed text-muted">
-            Approximate model, not a medical device. WBGT is estimated from forecast temperature, humidity, wind and solar radiation using the Stull
-            wet-bulb formula and an empirical globe-temperature approximation; limits follow ACGIH TLVs. Follow your site safety officer and local law.
-            Weather data: Open-Meteo.
-          </p>
-        </div>
-      )}
-    </div>
+    </TooltipProvider>
   );
 }
 
 type R = { hours: HourRisk[]; nowIdx: number; view: HourRisk[]; cmp: Comparison };
+
+function RiskBadge({ h, className }: { h: HourRisk; className?: string }) {
+  return (
+    <Badge variant="outline" className={cn("h-6 gap-1.5 px-2.5 text-xs font-medium", className)}>
+      <span aria-hidden className="size-2 rounded-full transition-colors duration-300" style={{ background: h.band.color }} />
+      {h.band.label}
+    </Badge>
+  );
+}
 
 function Now({ result, cityName }: { result: R; cityName: string }) {
   const h = result.hours[result.nowIdx];
@@ -304,15 +371,14 @@ function Now({ result, cityName }: { result: R; cityName: string }) {
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div>
           <div className="flex items-baseline gap-2 sm:gap-3">
-            <span className="risk-text font-mono text-[clamp(4.5rem,24vw,8rem)] font-medium leading-[0.85] tracking-tighter">
+            <span className="risk-text font-mono text-[clamp(4rem,22vw,7rem)] font-medium leading-[0.85] tracking-tighter">
               <CountUp to={h.wbgt} decimals={1} />
             </span>
-            <span className="font-mono text-base text-muted sm:text-lg">°C WBGT</span>
+            <span className="font-mono text-base text-muted sm:text-lg">
+              °C <Term tip="Wet-bulb globe temperature: one number combining air temperature, humidity, wind and sun. Work limits follow ACGIH TLVs.">WBGT</Term>
+            </span>
           </div>
-          <span className="mt-4 inline-flex h-8 items-center gap-2 rounded-full border border-line2 px-3 text-sm font-medium">
-            <span aria-hidden className="h-2 w-2 rounded-full transition-colors duration-300" style={{ background: h.band.color }} />
-            {h.band.label}
-          </span>
+          <RiskBadge h={h} className="mt-4 h-8 px-3 text-sm" />
         </div>
         <div className="w-full min-w-60 max-w-sm flex-1 sm:flex-none">
           <div className="flex items-baseline justify-between font-mono text-sm">
@@ -331,9 +397,9 @@ function Now({ result, cityName }: { result: R; cityName: string }) {
           <p className="mt-3 font-mono text-sm text-muted">Drink <span className="text-foreground"><CountUp instant to={h.waterMl} /></span> ml/h</p>
         </div>
       </div>
-      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+      <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {stats.map(([k, v, u]) => (
-          <div key={k} className="bg-background px-4 py-3 sm:py-4">
+          <div key={k} className="rounded-lg bg-surface px-4 py-3">
             <dt className="eyebrow">{k}</dt>
             <dd className="mt-1 font-mono text-xl tracking-tight"><CountUp instant to={v} suffix={u} /></dd>
           </div>
@@ -343,86 +409,113 @@ function Now({ result, cityName }: { result: R; cityName: string }) {
   );
 }
 
-function Optimizer({ result, required }: { result: R; required: number }) {
+function Optimizer({ result, required, optimizing }: { result: R; required: number; optimizing: boolean }) {
   const { cmp, hours, nowIdx } = result;
   const today = hours[nowIdx].date;
   const baseDay = cmp.base.idxs.length ? (hours[cmp.base.idxs[0]].date === today ? "today" : "tomorrow") : "";
-  const rows: [string, number, number, number, string][] = [
+  const dose = <Term tip={DOSE_TIP}>Heat dose</Term>;
+  const rows: [React.ReactNode, number, number, number, string][] = [
     ["Clock hours", cmp.opt.clockHours, cmp.base.clockHours, 0, ""],
-    ["Productive hours", cmp.opt.productive, cmp.base.productive, 1, ""],
+    [<Term key="p" tip="Clock hours weighted by the work share the heat allows: 60 minutes at 50% work counts as 0.5.">Productive hours</Term>, cmp.opt.productive, cmp.base.productive, 1, ""],
     ["Peak WBGT", cmp.opt.peakWbgt, cmp.base.peakWbgt, 1, " °C"],
     ["Average WBGT", cmp.opt.avgWbgt, cmp.base.avgWbgt, 1, " °C"],
-    ["Heat dose", cmp.opt.dose, cmp.base.dose, 1, ""],
+    [dose, cmp.opt.dose, cmp.base.dose, 1, ""],
   ];
-  const kpis: [string, number, number, string][] = [
+  const kpis: [React.ReactNode, number, number, string][] = [
     ["Productive hours lost on a 9–5 shift (of 8)", cmp.hoursLost, 1, " h"],
     ["Peak WBGT avoided", Number.isFinite(cmp.peakAvoided) ? Math.max(0, cmp.peakAvoided) : NaN, 1, " °C"],
-    ["Heat dose reduced", cmp.doseReductionPct, 0, "%"],
+    [<>{dose} reduced</>, cmp.doseReductionPct, 0, "%"],
   ];
   return (
-    <Section n="03" id="optimizer" title="Shift optimizer">
-      <div>
-        {cmp.opt.idxs.length === 0 ? (
-          <p className="flex items-start gap-3 text-lg font-medium sm:text-xl"><span aria-hidden className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-extreme" />No safe hours in the next 24 h. Postpone outdoor work.</p>
-        ) : (
-          <>
-            <ul className="flex flex-wrap gap-2">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {cmp.opt.blocks.map((b) => {
-                  const l = blockLabel(b, hours, today);
-                  return (
-                    <motion.li
-                      layout
-                      key={l}
-                      initial={{ opacity: 0, scale: 0.92, y: 4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.12 } }}
-                      transition={pop}
-                      data-testid="shift-block"
-                      className="rounded-lg bg-inverse px-3.5 py-2 font-mono text-xl tracking-tight text-inverse-fg sm:px-4 sm:text-2xl"
-                    >
-                      {l}
-                    </motion.li>
-                  );
-                })}
-              </AnimatePresence>
-            </ul>
-            <p className="mt-4 max-w-prose text-pretty text-sm text-muted">
-              {cmp.opt.shortfall
-                ? `Heat caps the next 24 h at ${cmp.opt.productive.toFixed(1)} productive hours, short of your ${required}. This is the best available plan.`
-                : `Delivers ${cmp.opt.productive.toFixed(1)} productive hours in ${cmp.opt.clockHours} clock hours, using the coolest hours of the next 24 h.`}
-            </p>
-          </>
-        )}
+    <Section
+      n="03"
+      id="optimizer"
+      title="Shift optimizer"
+      corner={
+        <AnimatePresence>
+          {optimizing && (
+            <motion.div
+              role="status"
+              className="absolute right-(--card-spacing) top-(--card-spacing) flex h-6 items-center gap-2 text-xs text-muted"
+              initial={{ opacity: 0, y: -2 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.15, ease: cardEase }}
+            >
+              <ThinkingOrb state="solving" size={20} aria-label="Optimizing shift" />
+              <span className="hidden sm:inline">Optimizing shift…</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      }
+    >
+      <div className={cn("space-y-6 transition-opacity duration-150 ease-out", optimizing && "opacity-60")}>
+        <div>
+          {cmp.opt.idxs.length === 0 ? (
+            <p className="flex items-start gap-3 text-lg font-medium sm:text-xl"><span aria-hidden className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-extreme" />No safe hours in the next 24 h. Postpone outdoor work.</p>
+          ) : (
+            <>
+              <ul className="flex flex-wrap gap-2">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {cmp.opt.blocks.map((b) => {
+                    const l = blockLabel(b, hours, today);
+                    return (
+                      <motion.li
+                        layout
+                        key={l}
+                        initial={{ opacity: 0, scale: 0.92, y: 4 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.12 } }}
+                        transition={pop}
+                        data-testid="shift-block"
+                        className="rounded-lg bg-inverse px-3.5 py-2 font-mono text-xl tracking-tight text-inverse-fg sm:px-4 sm:text-2xl"
+                      >
+                        {l}
+                      </motion.li>
+                    );
+                  })}
+                </AnimatePresence>
+              </ul>
+              <p className="mt-4 max-w-prose text-pretty text-sm text-muted">
+                {cmp.opt.shortfall
+                  ? `Heat caps the next 24 h at ${cmp.opt.productive.toFixed(1)} productive hours, short of your ${required}. This is the best available plan.`
+                  : `Delivers ${cmp.opt.productive.toFixed(1)} productive hours in ${cmp.opt.clockHours} clock hours, using the coolest hours of the next 24 h.`}
+              </p>
+            </>
+          )}
+        </div>
+
+        <dl className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
+          {kpis.map(([k, v, d, u], i) => (
+            <div key={i} className="rounded-lg bg-surface p-4 last:col-span-2 sm:p-5 md:last:col-span-1">
+              <dt className="eyebrow">{k}</dt>
+              <dd className="mt-2 font-mono text-4xl font-medium tracking-tighter sm:text-5xl"><CountUp instant to={v} decimals={d} suffix={u} /></dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="grid gap-6 md:grid-cols-2 md:gap-8">
+          <DayTrack label="HeatShift recommended" hours={hours} shift={cmp.opt} />
+          <DayTrack label={`Naive 09:00–17:00 (${baseDay})`} hours={hours} shift={cmp.base} muted />
+        </div>
+
+        <Separator />
+
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-5">
+          {rows.map(([k, a, b, d, u], i) => (
+            <div key={i} className="last:col-span-2 md:last:col-span-1">
+              <dt className="eyebrow">{k}</dt>
+              <dd className="mt-1.5 font-mono text-2xl tracking-tight"><CountUp instant to={a} decimals={d} suffix={u} /></dd>
+              <dd className="mt-0.5 font-mono text-xs text-muted">9–5: <CountUp instant to={b} decimals={d} suffix={u} /></dd>
+            </div>
+          ))}
+        </dl>
       </div>
-
-      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3">
-        {kpis.map(([k, v, d, u]) => (
-          <div key={k} className="bg-background p-4 last:col-span-2 sm:p-5 md:last:col-span-1">
-            <dt className="eyebrow">{k}</dt>
-            <dd className="mt-2 font-mono text-4xl font-medium tracking-tighter sm:text-5xl"><CountUp instant to={v} decimals={d} suffix={u} /></dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-2 text-xs text-muted">Heat dose = sum of (WBGT − 25 °C), floored at 0, over each scheduled hour.</p>
-
-      <div className="mt-8 grid gap-6 md:grid-cols-2 md:gap-8">
-        <DayTrack label="HeatShift recommended" hours={hours} shift={cmp.opt} />
-        <DayTrack label={`Naive 09:00–17:00 (${baseDay})`} hours={hours} shift={cmp.base} muted />
-      </div>
-
-      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-5">
-        {rows.map(([k, a, b, d, u]) => (
-          <div key={k} className="bg-background p-4 last:col-span-2 md:last:col-span-1">
-            <dt className="eyebrow">{k}</dt>
-            <dd className="mt-1.5 font-mono text-2xl tracking-tight"><CountUp instant to={a} decimals={d} suffix={u} /></dd>
-            <dd className="mt-0.5 font-mono text-xs text-muted">9–5: <CountUp instant to={b} decimals={d} suffix={u} /></dd>
-          </div>
-        ))}
-      </dl>
     </Section>
   );
 }
+
+const MotionRow = motion.create(TableRow);
 
 function Schedule({ result }: { result: R }) {
   const { cmp, hours, nowIdx } = result;
@@ -436,58 +529,53 @@ function Schedule({ result }: { result: R }) {
       ) : (
         <>
           {/* desktop: table */}
-          <table className="hidden w-full text-sm md:table">
-            <thead>
-              <tr className="eyebrow text-left">
-                {["Time", "Temp", "RH", "WBGT", "Risk", "Work / rest per hour", "Water"].map((c) => (
-                  <th key={c} className="pb-3 pr-3 font-normal">{c}</th>
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  {["Time", "Temp", "RH", "WBGT", "Risk", "Work / rest per hour", "Water"].map((c) => (
+                    <TableHead key={c} className="eyebrow h-9 px-3 font-normal first:pl-0 last:pr-0">{c}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((h, k) => (
+                  <MotionRow
+                    key={h.i}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: Math.min(k * 0.02, 0.3), ease: cardEase }}
+                  >
+                    <TableCell className="py-2.5 pl-0 pr-3 font-mono">{time(h)}</TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono">{h.t.toFixed(0)}°C</TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono">{h.rh.toFixed(0)}%</TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono font-medium">{h.wbgt.toFixed(1)}</TableCell>
+                    <TableCell className="px-3 py-2.5"><RiskBadge h={h} /></TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono">{Math.round(h.fraction * 60)} / {Math.round((1 - h.fraction) * 60)} min</TableCell>
+                    <TableCell className="py-2.5 pl-3 pr-0 font-mono">{h.waterMl} ml</TableCell>
+                  </MotionRow>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((h, k) => (
-                <motion.tr
-                  key={h.i}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: Math.min(k * 0.02, 0.3), ease: cardEase }}
-                  className="border-t border-line transition-colors hover:bg-foreground/[0.03]"
-                >
-                  <td className="py-2.5 pr-3 font-mono">{time(h)}</td>
-                  <td className="py-2.5 pr-3 font-mono">{h.t.toFixed(0)}°C</td>
-                  <td className="py-2.5 pr-3 font-mono">{h.rh.toFixed(0)}%</td>
-                  <td className="py-2.5 pr-3 font-mono">{h.wbgt.toFixed(1)}</td>
-                  <td className="py-2.5 pr-3">
-                    <span className="inline-flex items-center gap-2">
-                      <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
-                      {h.band.label}
-                    </span>
-                  </td>
-                  <td className="py-2.5 pr-3 font-mono">{Math.round(h.fraction * 60)} / {Math.round((1 - h.fraction) * 60)} min</td>
-                  <td className="py-2.5 font-mono">{h.waterMl} ml</td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
+              </TableBody>
+            </Table>
+          </div>
           {/* mobile: stacked rows */}
-          <ul className="md:hidden">
+          <ul className="-mt-2 md:hidden">
             {rows.map((h, k) => (
               <motion.li
                 key={h.i}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: Math.min(k * 0.02, 0.3), ease: cardEase }}
-                className="border-t border-line py-3.5"
+                className="border-b border-line py-3.5 last:border-0 last:pb-0"
               >
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <span className="font-mono text-base">{time(h)}</span>
-                  <span className="inline-flex items-center gap-2 text-sm">
-                    <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: h.band.color }} />
-                    {h.band.label}
+                  <span className="inline-flex items-center gap-2">
+                    <RiskBadge h={h} />
                     <span className="font-mono text-base font-medium">{h.wbgt.toFixed(1)}</span>
                   </span>
                 </div>
-                <div className="mt-1 flex justify-between gap-3 font-mono text-xs text-muted">
+                <div className="mt-1.5 flex justify-between gap-3 font-mono text-xs text-muted">
                   <span>{h.t.toFixed(0)}°C · RH {h.rh.toFixed(0)}%</span>
                   <span>{Math.round(h.fraction * 60)}/{Math.round((1 - h.fraction) * 60)} min · {h.waterMl} ml</span>
                 </div>
@@ -500,6 +588,7 @@ function Schedule({ result }: { result: R }) {
   );
 }
 
+/** Single-choice segmented control on shadcn ToggleGroup, with a sliding selected pill. */
 function Segmented({
   value, onChange, options, testPrefix, labelledBy, ariaLabel, className = "",
 }: {
@@ -507,61 +596,64 @@ function Segmented({
   onChange: (v: string) => void;
   options: [string, string][];
   testPrefix: string;
-  labelledBy: string;
+  labelledBy?: string;
   ariaLabel?: string;
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy || undefined} aria-label={ariaLabel} className={`flex w-full gap-1 rounded-xl border border-line2 bg-surface p-1 ${className}`}
-      onKeyDown={(e) => {
-        const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-        if (!d) return;
-        e.preventDefault();
-        const i = options.findIndex(([v]) => v === value);
-        const nx = options[(i + d + options.length) % options.length][0];
-        onChange(nx);
-        const g = e.currentTarget;
-        requestAnimationFrame(() => (g.querySelector(`[data-testid="${testPrefix + nx}"]`) as HTMLElement | null)?.focus());
-      }}
+    <ToggleGroup
+      value={[value]}
+      onValueChange={(v) => { if (v[0]) onChange(v[0]); }}
+      aria-labelledby={labelledBy}
+      aria-label={ariaLabel}
+      spacing={1}
+      className={cn("w-full rounded-lg border border-line2 bg-surface p-1", className)}
     >
       {options.map(([v, l]) => {
         const on = v === value;
         return (
-          <button
+          <ToggleGroupItem
             key={v}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            tabIndex={on ? 0 : -1}
+            value={v}
             data-testid={testPrefix + v}
-            onClick={() => onChange(v)}
-            className={`press relative min-h-10 min-w-0 flex-1 rounded-lg px-2 text-sm font-medium transition-colors duration-200 ${on ? "text-inverse-fg" : "text-muted hover:text-foreground"}`}
+            className={cn(
+              "press relative h-11 min-w-0 flex-1 px-2 transition-colors duration-200 hover:bg-transparent aria-pressed:bg-transparent",
+              on ? "text-inverse-fg hover:text-inverse-fg" : "text-muted hover:text-foreground",
+            )}
           >
-            {on && <motion.span layoutId={`seg-${testPrefix}`} className="absolute inset-0 rounded-lg bg-inverse" transition={pop} />}
-            <span className="relative">{l}</span>
-          </button>
+            {on && <motion.span layoutId={`seg-${testPrefix}`} className="absolute inset-0 rounded-md bg-inverse" transition={pop} />}
+            <span className="relative truncate">{l}</span>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }
 
-function Skeleton() {
+function LoadingForecast() {
   return (
-    <div className="space-y-10 sm:space-y-14" aria-busy="true" aria-label="Loading forecast">
-      <div className="border-t border-line pt-6">
-        <div className="skeleton h-3 w-32" />
-        <div className="skeleton mt-6 h-24 w-56 sm:h-32" />
-        <div className="skeleton mt-8 h-24 w-full" />
-      </div>
-      <div className="border-t border-line pt-6">
-        <div className="skeleton h-3 w-40" />
-        <div className="skeleton mt-6 h-56 w-full" />
-      </div>
-      <div className="border-t border-line pt-6">
-        <div className="skeleton h-3 w-28" />
-        <div className="skeleton mt-6 h-32 w-full" />
-      </div>
+    <div className="space-y-4 sm:space-y-6" aria-busy="true">
+      <Card className={cardCls}>
+        <CardContent className="flex flex-col items-center gap-3 py-6 text-center sm:py-8">
+          <ThinkingOrb state="searching" size={64} aria-label="Reading the forecast" />
+          <p role="status" className="text-sm text-muted">Reading the forecast…</p>
+        </CardContent>
+      </Card>
+      <Card className={cardCls}>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-3 w-32" />
+          <Skeleton className="h-20 w-48 sm:h-28" />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}
+          </div>
+        </CardContent>
+      </Card>
+      <Card className={cardCls}>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="h-44 w-full" />
+        </CardContent>
+      </Card>
     </div>
   );
 }

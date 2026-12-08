@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 :root, :root.dark {
   --background: #000;
@@ -61,9 +65,44 @@
   --color-stop: #a855f7;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-geist-sans), system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 ::selection { background: var(--inverse); color: var(--inverse-fg); }
 html.theme-anim, html.theme-anim * { transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease !important; }
 
@@ -102,25 +141,40 @@ html.theme-anim, html.theme-anim * { transition: background-color 250ms ease, bo
 .no-sb { scrollbar-width: none; }
 .no-sb::-webkit-scrollbar { display: none; }
 
-/* range: 44px touch row, 24px thumb */
-input[type="range"] {
-  --p: 50%; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; cursor: pointer; background: transparent; border-radius: 0; margin: 0; touch-action: pan-y;
-}
-input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--inverse) var(--p), var(--line2) var(--p)); }
-input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line2); }
-input[type="range"]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--inverse); }
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%;
-  background: var(--inverse); border: 4px solid var(--background); box-shadow: 0 0 0 1px var(--line2);
-  transition: transform 160ms var(--ease-out);
-}
-input[type="range"]::-moz-range-thumb {
-  width: 16px; height: 16px; border-radius: 50%; background: var(--inverse); border: 4px solid var(--background); box-shadow: 0 0 0 1px var(--line2);
-}
-input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
-input[type="range"]:focus-visible { outline: none; }
-input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--line2), 0 0 0 4px var(--line2); }
-
 .theme-icon-moon { display: none; }
 :root.light .theme-icon-sun { display: none; }
 :root.light .theme-icon-moon { display: block; }
+
+/* shadcn/ui semantic tokens mapped onto HeatShift tokens (both themes follow html.dark / html.light) */
+:root {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--inverse);
+  --primary-foreground: var(--inverse-fg);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: var(--muted);
+  --accent: var(--surface);
+  --accent-foreground: var(--foreground);
+  --destructive: #ef4444;
+  --border: var(--line);
+  --input: var(--line2);
+  --ring: var(--muted);
+  --chart-1: #22c55e; --chart-2: #eab308; --chart-3: #f97316; --chart-4: #ef4444; --chart-5: #a855f7;
+  --radius: 0.75rem;
+  --sidebar: var(--surface); --sidebar-foreground: var(--foreground); --sidebar-primary: var(--inverse); --sidebar-primary-foreground: var(--inverse-fg);
+  --sidebar-accent: var(--surface); --sidebar-accent-foreground: var(--foreground); --sidebar-border: var(--line); --sidebar-ring: var(--muted);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}

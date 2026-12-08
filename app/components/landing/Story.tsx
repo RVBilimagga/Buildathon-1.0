@@ -75,7 +75,7 @@ export function Story(p: StoryProps) {
         ref={bar}
         className="sticky top-14 z-20 -mx-5 border-b border-line bg-background px-5 pb-0 pt-3 lg:static lg:col-span-8 lg:col-start-5 lg:row-start-1 lg:mx-0 lg:self-stretch lg:border-0 lg:bg-transparent lg:p-0"
       >
-        <div ref={stage} className="lg:sticky lg:top-20">
+        <div ref={stage} className="lg:sticky lg:top-20 lg:rounded-xl lg:border lg:border-line lg:bg-card lg:p-5">
           <Chart {...p} step={step} />
           <div role="group" aria-label="Story steps" className="flex lg:hidden">
             {p.steps.map((s, i) => (
