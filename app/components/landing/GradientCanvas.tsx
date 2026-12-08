@@ -16,6 +16,14 @@ const PALETTE = {
 export default function GradientCanvas() {
   const [light, setLight] = useState(false);
   const [still, setStill] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    // Fade in only after the shader has compiled and drawn a few frames, so the first paint never flashes.
+    let raf = 0, n = 0;
+    const tick = () => { if (++n > 12) setReady(true); else raf = requestAnimationFrame(tick); };
+    const t = setTimeout(() => { raf = requestAnimationFrame(tick); }, 250);
+    return () => { clearTimeout(t); cancelAnimationFrame(raf); };
+  }, []);
   useEffect(() => {
     const root = document.documentElement;
     const sync = () => setLight(root.classList.contains("light"));
@@ -30,9 +38,17 @@ export default function GradientCanvas() {
   }, []);
   const p = light ? PALETTE.light : PALETTE.dark;
   return (
-    <ShaderGradientCanvas style={{ position: "absolute", inset: 0 }} pixelDensity={1} fov={45} lazyLoad powerPreference="low-power">
+    // lazyLoad would unmount the canvas when the hero scrolls away and rebuild it on return (visible glitch), so keep it mounted.
+    <ShaderGradientCanvas
+      style={{ position: "absolute", inset: 0, opacity: ready ? 1 : 0, transition: "opacity 900ms cubic-bezier(0.23, 1, 0.32, 1)" }}
+      pixelDensity={1}
+      fov={45}
+      lazyLoad={false}
+      powerPreference="low-power"
+    >
       <ShaderGradient
         type="waterPlane"
+        enableTransition={false}
         animate={still ? "off" : "on"}
         uSpeed={0.2}
         uStrength={1.6}
