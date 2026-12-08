@@ -256,7 +256,7 @@ for i, (l, url) in enumerate(links):
     rect(s, 7.4, y + 0.55, 5.33, 0.01, LINE)
 HREF = {"heatshift-pearl.vercel.app": "https://heatshift-pearl.vercel.app",
         "github.com/RVBilimagga/Buildathon-1.0": "https://github.com/RVBilimagga/Buildathon-1.0",
-        "Watch on Google Drive ↗": "https://drive.google.com/file/d/1f8HZ8EYtpc8ViY0dkeNk01D2erKbZfcJ/view"}
+        "Watch on Google Drive ↗": "https://drive.google.com/file/d/1c0UhcPNkhxOxeycXdbsgzX-rmtyJP7G_/view"}
 for shp in s.shapes:
     if shp.has_text_frame and shp.text_frame.text in HREF:
         shp.click_action.hyperlink.address = HREF[shp.text_frame.text]  # shape-level link keeps text color

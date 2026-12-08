@@ -29,7 +29,7 @@ https://heatshift-pearl.vercel.app
 ## Demo video
 
 ```
-https://drive.google.com/file/d/1f8HZ8EYtpc8ViY0dkeNk01D2erKbZfcJ/view
+https://drive.google.com/file/d/1c0UhcPNkhxOxeycXdbsgzX-rmtyJP7G_/view
 ```
 
 ## Other links
